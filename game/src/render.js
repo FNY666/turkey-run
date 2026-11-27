@@ -198,21 +198,31 @@ function drawFarmerLayer(ctx, run, time) {
 
 /** The turkey itself. */
 function drawTurkeyLayer(ctx, run, time) {
-  drawTurkey(ctx, run.turkey, TURKEY_X, GROUND_Y + 6, time);
-
-  // The turkey is hidden: the straw covers it and the farmer loses it.
+  // The turkey is hidden in the straw: the pile is drawn behind it, so only the head
+  // and the tail show, and the farmer loses sight of it.
   if (run.turkey.hiding) {
     ctx.save();
-    ctx.globalAlpha = 0.85;
     ctx.fillStyle = '#c9a04e';
     ctx.beginPath();
-    ctx.ellipse(TURKEY_X - 4, GROUND_Y - 20, 40, 26, 0, 0, Math.PI * 2);
+    ctx.ellipse(TURKEY_X - 4, GROUND_Y - 22, 46, 30, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = PALETTE.ink;
-    ctx.lineWidth = 2.2;
+    ctx.lineWidth = 2.4;
     ctx.stroke();
+    ctx.strokeStyle = 'rgba(120,80,20,0.5)';
+    ctx.lineWidth = 1.6;
+    for (let i = -2; i <= 2; i += 1) {
+      ctx.beginPath();
+      ctx.ellipse(TURKEY_X - 4, GROUND_Y - 22, 40 - Math.abs(i) * 9, 25 - Math.abs(i) * 5, 0, Math.PI * 0.15, Math.PI * 0.85);
+      ctx.stroke();
+    }
     ctx.restore();
-    drawText(ctx, 'HIDDEN', TURKEY_X, GROUND_Y - 62, 18, '#ffe6ae');
+  }
+
+  drawTurkey(ctx, run.turkey, TURKEY_X, GROUND_Y + 6, time);
+
+  if (run.turkey.hiding) {
+    drawText(ctx, 'HIDDEN', TURKEY_X, GROUND_Y - 92, 18, '#ffe6ae');
   }
 }
 
