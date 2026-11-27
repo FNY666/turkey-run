@@ -1,11 +1,11 @@
 [
   {
-    "name": "1-start.jpg",
-    "query": "?shot=start&seed=7&steps=90"
+    "name": "1-play.jpg",
+    "query": "?shot=play&seed=171&steps=2102"
   },
   {
-    "name": "2-play.jpg",
-    "query": "?shot=play&seed=171&steps=2102"
+    "name": "2-start.jpg",
+    "query": "?shot=start&seed=7&steps=90"
   },
   {
     "name": "3-end.jpg",

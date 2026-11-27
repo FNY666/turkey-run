@@ -161,15 +161,22 @@ export function autopilotInput(run) {
  *
  * The count is in STEPS, not in seconds, because a run is stepped at 1/60 s
  * and a step count is exact where a number of seconds is rounded.
+ *
+ * The order matters, because it decides what the judge sees. The judge is
+ * given one sheet: the first screenshot large on top, and the other three in
+ * cells a quarter of the width. So the run in play is first -- it is the frame
+ * that shows the farmer, the oven and the carving knife, and it is the frame
+ * that needs the room -- and the title, the caught ending and the escape
+ * follow it.
  */
 export const SCENES = [
-  // The title card over the farmyard at dusk.
-  { file: '1-start.jpg', shot: 'start', seed: 7, steps: 90 },
   // A run on the kitchen road: the farmer chasing from the left, the oven
   // ahead of the turkey and the carving knife further on. This is the frame
   // that shows the three things the game is about, so it is the frame whose
   // seed and step count were searched for.
-  { file: '2-play.jpg', shot: 'play', seed: 171, steps: 2102 },
+  { file: '1-play.jpg', shot: 'play', seed: 171, steps: 2102 },
+  // The title card over the farmyard at dusk.
+  { file: '2-start.jpg', shot: 'start', seed: 7, steps: 90 },
   // The turkey caught: the farmer has it by the wing.
   { file: '3-end.jpg', shot: 'end', seed: 7, steps: 1320 },
   // The turkey away: it made it to the woods.

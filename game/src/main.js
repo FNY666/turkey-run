@@ -4,7 +4,7 @@
 // screenshots are taken.
 
 import { Game, SCREEN } from './game.js';
-import { stageShot } from './shots.js';
+import { SCENES, stageShot } from './shots.js';
 import { VIEW } from './config.js';
 
 const canvas = document.getElementById('game');
@@ -29,18 +29,25 @@ const game = new Game(canvas);
 const params = new URL(window.location.href).searchParams;
 const shot = params.get('shot');
 if (shot) {
+  // A scene may be named (`?shot=play`) or numbered (`?shot=3`, the number of
+  // the screenshot in the order they are shipped), so the page the site opens
+  // for screenshot n stages screenshot n.
+  const wanted = SCENES.find((scene) => scene.shot === shot || scene.file === shot)
+    ?? SCENES[Number.parseInt(shot, 10) - 1];
   // The seed and the step count may be asked for too, so a scene can be
   // photographed at a run chosen by measurement and taken again the same way.
   const seed = Number.parseInt(params.get('seed') ?? '', 10);
   const steps = Number.parseInt(params.get('steps') ?? '', 10);
-  const staged = stageShot(shot, game.run, 1 / 60, {
-    seed: Number.isFinite(seed) ? seed : undefined,
-    steps: Number.isFinite(steps) ? steps : undefined,
-  });
-  game.screen = staged.screen === 'title' ? SCREEN.TITLE : staged.screen === 'over' ? SCREEN.OVER : SCREEN.PLAY;
-  game.shotMode = true;
-  game.shotName = shot;
-  game.shotResult = staged.result ?? null;
+  if (wanted) {
+    const staged = stageShot(wanted.shot, game.run, 1 / 60, {
+      seed: Number.isFinite(seed) ? seed : wanted.seed,
+      steps: Number.isFinite(steps) ? steps : wanted.steps,
+    });
+    game.screen = staged.screen === 'title' ? SCREEN.TITLE : staged.screen === 'over' ? SCREEN.OVER : SCREEN.PLAY;
+    game.shotMode = true;
+    game.shotName = wanted.shot;
+    game.shotResult = staged.result ?? null;
+  }
 }
 
 /** The loop. */

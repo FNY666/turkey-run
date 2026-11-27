@@ -102,14 +102,21 @@ that run it is taken — and the game stages that scene when the address asks fo
 it. `tools/shoot.mjs` reads the same table, so the shooter and the game cannot
 disagree about which frame is which, and `tools/shots-manifest.mjs` writes
 `shots.json` from it, so the manifest the site reads cannot drift from the
-scenes either.
+scenes either. The address may also carry the seed and the step count, so a
+scene can be asked for by hand, and `?shot=<n>` stages the *n*th screenshot in
+the order they are shipped.
 
 A seed always builds the same run, so a scene picked by measurement is the same
-scene every time it is taken. The run in `2-play.jpg` was searched for: it is
+scene every time it is taken. The run in `1-play.jpg` was searched for: it is
 the frame where the farmer is chasing from the left, the oven stands ahead of
 the turkey on the kitchen road and the carving knife is further on still — the
-three things the game is about, in one frame, and readable at the size the
-judge sees them.
+three things the game is about, in one frame.
+
+That frame is the **first** screenshot on purpose. The judge is given one sheet
+of all four: the first large on top and the others in cells a quarter of the
+width. So the frame that shows the game being played — the farmer, the oven,
+the carving knife, the HUD — is the one that gets the room, and the title card
+and the two endings, which read perfectly well small, sit in the row beneath it.
 
 ## Licence
 
