@@ -166,11 +166,54 @@ function drawFarmerLayer(ctx, run, time) {
   const x = screenX(run, run.farmer.worldX);
   if (x < -200 || x > VIEW.width + 200) return;
   drawFarmer(ctx, run.farmer, x, GROUND_Y + 6, time);
+
+  // When he has his eye on the turkey, a mark shows over his head: the warning.
+  if (run.alert > 0.3) {
+    const bob = Math.sin(time * 7) * 4;
+    const markX = x;
+    const markY = GROUND_Y - 128 + bob;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, (run.alert - 0.3) * 2);
+    // The bubble.
+    ctx.fillStyle = '#f6e3c2';
+    ctx.beginPath();
+    ctx.ellipse(markX, markY, 24, 18, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(markX - 6, markY + 12);
+    ctx.lineTo(markX, markY + 24);
+    ctx.lineTo(markX + 6, markY + 12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    // The mark in it.
+    ctx.fillStyle = PALETTE.blood;
+    ctx.fillRect(markX - 3, markY - 11, 6, 16);
+    ctx.fillRect(markX - 3, markY + 9, 6, 6);
+    ctx.restore();
+  }
 }
 
 /** The turkey itself. */
 function drawTurkeyLayer(ctx, run, time) {
   drawTurkey(ctx, run.turkey, TURKEY_X, GROUND_Y + 6, time);
+
+  // The turkey is hidden: the straw covers it and the farmer loses it.
+  if (run.turkey.hiding) {
+    ctx.save();
+    ctx.globalAlpha = 0.85;
+    ctx.fillStyle = '#c9a04e';
+    ctx.beginPath();
+    ctx.ellipse(TURKEY_X - 4, GROUND_Y - 20, 40, 26, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+    ctx.restore();
+    drawText(ctx, 'HIDDEN', TURKEY_X, GROUND_Y - 62, 18, '#ffe6ae');
+  }
 }
 
 /** The particles and the floating labels. */

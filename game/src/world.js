@@ -77,6 +77,7 @@ export class Run {
     this.lastCause = null;
     this.nextHazardAt = 1150;
     this.nextPropAt = 120;
+    this.nextCoverAt = 1700;
     this.nextPickupAt = 380;
     this.wipe = 0;
     this.spawnedMetres = 0;
@@ -534,11 +535,13 @@ export class Run {
       this.nextPropAt += between(this.random, 520, 900);
     }
 
-    // Cover places, where the turkey can hide from the farmer for a moment.
-    if (chance(this.random, 0.35)) {
+    // Cover places, where the turkey can hide from the farmer for a moment. They are
+    // spaced out, so hiding is a choice the player makes rather than a coin toss.
+    if (this.nextCoverAt < ahead) {
       const coverKind = pick(this.random, stage.cover);
-      const worldX = this.nextHazardAt - between(this.random, 120, 260);
+      const worldX = this.nextCoverAt;
       this.covers.push(makeCover(coverKind, worldX, coverKind === 'coop' ? 150 : 120));
+      this.nextCoverAt = worldX + between(this.random, 1500, 2600);
     }
 
     // Drop what the camera has left far behind.

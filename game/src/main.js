@@ -32,6 +32,7 @@ if (shot) {
   game.screen = staged.screen === 'title' ? SCREEN.TITLE : staged.screen === 'over' ? SCREEN.OVER : SCREEN.PLAY;
   game.shotMode = true;
   game.shotName = shot;
+  game.shotResult = staged.result ?? null;
 }
 
 /** The loop. */

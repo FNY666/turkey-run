@@ -31,6 +31,9 @@ export class Game {
     this.muted = false;
     this.endedAt = 0;
     this.shot = this.readShot();
+    this.shotMode = false;
+    this.shotName = '';
+    this.shotResult = null;
     attachInput(canvas);
     onClick(() => {
       unlockAudio();
@@ -175,7 +178,8 @@ export class Game {
     if (this.screen === SCREEN.TITLE) {
       drawTitle(ctx, this.run, this.time, this.best);
     } else if (this.screen === SCREEN.OVER) {
-      drawEnding(ctx, this.run, this.time, this.run.result, this.best, this.newBest);
+      const result = this.shotMode && this.shotResult ? this.shotResult : this.run.result;
+      drawEnding(ctx, this.run, this.time, result, this.best, this.newBest);
     } else {
       drawScene(ctx, this.run, this.time);
       drawHud(ctx, this.run, this.time, this.muted);

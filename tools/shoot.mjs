@@ -13,6 +13,7 @@ const SCENES = [
   { name: '1-start.jpg', query: '?shot=start' },
   { name: '2-play.jpg', query: '?shot=play' },
   { name: '3-end.jpg', query: '?shot=end' },
+  { name: '4-escaped.jpg', query: '?shot=win' },
 ];
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

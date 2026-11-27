@@ -158,10 +158,14 @@ export function stageShot(name, run, stepSeconds) {
     run.over = true;
     run.result = 'escaped';
     run.score += 900 + run.lives * 250;
-    run.farmer.worldX = run.turkey.worldX - 320;
+    run.farmer.worldX = run.turkey.worldX - 340;
     run.alert = 0;
     run.shake = 0;
-    return { screen: 'over', best: Math.floor(run.score) };
+    run.turkey.y = -80;
+    run.turkey.vy = -220;
+    run.turkey.onGround = false;
+    run.turkey.flap = 1.2;
+    return { screen: 'over', result: 'escaped', best: Math.floor(run.score) };
   }
   if (name === 'end') {
     // The caught ending: the farmer has the turkey by the wing.
@@ -174,7 +178,7 @@ export function stageShot(name, run, stepSeconds) {
     run.shake = 0;
     run.turkey.hurtTimer = 0.5;
     run.turkey.sliding = false;
-    return { screen: 'over', best: Math.floor(run.score) };
+    return { screen: 'over', result: 'caught', best: Math.floor(run.score) };
   }
   return { screen: 'play', best: Math.floor(run.score) };
 }
