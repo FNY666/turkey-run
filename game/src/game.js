@@ -1,12 +1,13 @@
 // The main loop and the state machine: title, run, over. It drives the simulation at a fixed
 // step, draws the scene, and handles the input of each state.
 
-import { playBlip, playCaught, playDash, playEscape, playHit, playJump, playLand, playPickup, playSlide, playSpotted, startMusic, stopMusic, toggleMute, unlockAudio, isMuted } from './audio.js';
-import { ESCAPE_METRES, VIEW } from './config.js';
-import { attachInput, endFrame, held, justPressed, onClick } from './input.js';
+import { playBlip, playCaught, playDash, playEscape, playHit, playJump, playLand, playPickup, playSlide, playSpotted, startMusic, stopMusic, toggleMute, unlockAudio } from './audio.js';
+import { VIEW } from './config.js';
+import { attachInput, endFrame, held, justPressed, onClick, onGesture } from './input.js';
 import { drawHud, drawScene } from './render.js';
 import { drawEnding, drawTitle } from './screens.js';
 import { EVENT, Run, STEP } from './world.js';
+import { autopilotInput } from './shots.js';
 
 /** The states the game is in. */
 export const SCREEN = {
@@ -35,6 +36,11 @@ export class Game {
     this.shotName = '';
     this.shotResult = null;
     attachInput(canvas);
+    // The sound needs a gesture from the player: a click or a key.
+    onGesture(() => {
+      unlockAudio();
+      startMusic();
+    });
     onClick(() => {
       unlockAudio();
       if (this.screen !== SCREEN.PLAY) this.startRun();
@@ -56,6 +62,7 @@ export class Game {
     this.screen = SCREEN.PLAY;
     this.newBest = false;
     this.paused = false;
+    unlockAudio();
     startMusic();
     playBlip();
   }
@@ -108,6 +115,8 @@ export class Game {
       input.jump = false;
       input.dash = false;
       this.handleEvents(events);
+      // The run is over: the rest of the frame belongs to the ending screen.
+      if (this.screen !== SCREEN.PLAY) break;
     }
   }
 
@@ -154,16 +163,17 @@ export class Game {
       unlockAudio();
       this.startRun();
     }
-    // The scene behind the menu drifts slowly, so it is alive but not a real run.
+    // The scene behind the menu is a real run, played by the autopilot: the title screen
+    // is the game already running.
     this.accumulator += dt;
     let guard = 0;
     while (this.accumulator >= STEP && guard < 240) {
       this.accumulator -= STEP;
       guard += 1;
-      this.run.step(STEP, { jump: false, slide: false, dash: false });
-      this.run.turkey.worldX += 120 * STEP;
-      this.run.farmer.worldX += 100 * STEP;
+      this.run.step(STEP, autopilotInput(this.run));
       this.run.events.length = 0;
+      // The menu scene stays in the farmyard: it starts over before the second stage.
+      if (this.run.over || this.run.distance > 190) this.run.reset(this.run.seed);
     }
   }
 
