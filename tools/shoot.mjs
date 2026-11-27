@@ -1,20 +1,18 @@
 // Take the entry's screenshots: the game's own renders, through its own ?shot= mechanism.
 // Usage: node tools/shoot.mjs <base-url> <out-dir>
+//
+// The scenes are the ones the game itself declares, in game/src/shots.js, so
+// the shooter and the game cannot disagree about which frame is which: the
+// game says where a scene is taken, and the shooter only asks for it.
 import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { SCENES } from '../game/src/shots.js';
 
 const BASE = process.argv[2] ?? 'http://127.0.0.1:8099/';
 const OUT = process.argv[3] ?? 'screenshots';
 const SHELL = '/home/muse-newapi/.cache/puppeteer/chrome-headless-shell/linux_arm-157.0.8103.78/chrome-headless-shell-linux-arm64/chrome-headless-shell';
-
-const SCENES = [
-  { name: '1-start.jpg', query: '?shot=start' },
-  { name: '2-play.jpg', query: '?shot=play' },
-  { name: '3-end.jpg', query: '?shot=end' },
-  { name: '4-escaped.jpg', query: '?shot=win' },
-];
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -81,11 +79,12 @@ await call('Runtime.enable');
 await call('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
 
 for (const scene of SCENES) {
-  await call('Page.navigate', { url: `${BASE}${scene.query}` });
+  const query = `?shot=${scene.shot}&seed=${scene.seed}&steps=${scene.steps}`;
+  await call('Page.navigate', { url: `${BASE}${query}` });
   await sleep(2600);
   const { data } = await call('Page.captureScreenshot', { format: 'jpeg', quality: 88 });
-  writeFileSync(join(OUT, scene.name), Buffer.from(data, 'base64'));
-  console.log('wrote', scene.name);
+  writeFileSync(join(OUT, scene.file), Buffer.from(data, 'base64'));
+  console.log('wrote', scene.file, query);
 }
 
 client.close();

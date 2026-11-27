@@ -150,11 +150,43 @@ export function autopilotInput(run) {
 }
 
 /**
+ * The scenes the entry ships a screenshot of, in the order they are shipped.
+ *
+ * Each one names the file it is taken to, the run it is played from (`seed`)
+ * and how many steps into that run the frame is taken (`steps`). The seed and
+ * the step count were chosen by measurement, not by eye: the same seed always
+ * builds the same run, so a scene picked once is the same scene every time it
+ * is taken, and the frame it puts on the screen can be checked rather than
+ * hoped for.
+ *
+ * The count is in STEPS, not in seconds, because a run is stepped at 1/60 s
+ * and a step count is exact where a number of seconds is rounded.
+ */
+export const SCENES = [
+  // The title card over the farmyard at dusk.
+  { file: '1-start.jpg', shot: 'start', seed: 7, steps: 90 },
+  // A run on the kitchen road: the farmer chasing from the left, the oven
+  // ahead of the turkey and the carving knife further on. This is the frame
+  // that shows the three things the game is about, so it is the frame whose
+  // seed and step count were searched for.
+  { file: '2-play.jpg', shot: 'play', seed: 171, steps: 2102 },
+  // The turkey caught: the farmer has it by the wing.
+  { file: '3-end.jpg', shot: 'end', seed: 7, steps: 1320 },
+  // The turkey away: it made it to the woods.
+  { file: '4-escaped.jpg', shot: 'win', seed: 7, steps: 2760 },
+];
+
+/**
  * Play the named scene forward from a fresh run.
  * Returns the screen the game should show and the score at that moment.
+ *
+ * `options.seed` and `options.steps` choose which run and how far into it the
+ * scene is photographed. `options.seconds` is the same thing in seconds, for
+ * a scene asked for by hand.
  */
-export function stageShot(name, run, stepSeconds) {
-  run.reset(7);
+export function stageShot(name, run, stepSeconds, options = {}) {
+  const seed = options.seed ?? 7;
+  run.reset(seed);
   // A named stage starts the run there, so the maker can photograph any part of it.
   const stageName = name.startsWith('stage-') ? name.slice(6) : null;
   if (stageName !== null) {
@@ -174,13 +206,16 @@ export function stageShot(name, run, stepSeconds) {
   }
   if (name === 'start') {
     // The title card over the farmyard at dusk.
-    for (let i = 0; i < 90; i += 1) run.step(stepSeconds, { jump: false, slide: false, dash: false });
+    const steps = options.steps ?? 90;
+    for (let i = 0; i < steps; i += 1) run.step(stepSeconds, { jump: false, slide: false, dash: false });
     return { screen: 'title', best: 0 };
   }
 
   // The end scene is played by a careless turkey that never jumps: it really is caught.
-  const seconds = name === 'end' ? 22 : name === 'win' ? 46 : 24;
-  const steps = Math.floor(seconds / stepSeconds);
+  const steps = options.steps
+    ?? (options.seconds !== undefined
+      ? Math.floor(options.seconds / stepSeconds)
+      : name === 'end' ? 1320 : name === 'win' ? 2760 : 1440);
   for (let i = 0; i < steps; i += 1) {
     const input = name === 'end' ? { jump: false, slide: false, dash: false } : autopilotInput(run);
     const events = run.step(stepSeconds, input);

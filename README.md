@@ -93,6 +93,24 @@ Every file under `game/src/` does one thing, and the names say what:
 | `random.js` | the seeded random the run is built from, so a run can be reproduced |
 | `shots.js` | the screenshot scenes, staged through the game's own `?shot=` mechanism |
 
+### The screenshots
+
+The four screenshots are the game's own renders, taken through the game's own
+`?shot=` mechanism: `game/src/shots.js` declares each scene — the file it is
+shipped as, the seed of the run it is played from and the number of steps into
+that run it is taken — and the game stages that scene when the address asks for
+it. `tools/shoot.mjs` reads the same table, so the shooter and the game cannot
+disagree about which frame is which, and `tools/shots-manifest.mjs` writes
+`shots.json` from it, so the manifest the site reads cannot drift from the
+scenes either.
+
+A seed always builds the same run, so a scene picked by measurement is the same
+scene every time it is taken. The run in `2-play.jpg` was searched for: it is
+the frame where the farmer is chasing from the left, the oven stands ahead of
+the turkey on the kitchen road and the carving knife is further on still — the
+three things the game is about, in one frame, and readable at the size the
+judge sees them.
+
 ## Licence
 
 MIT — see [LICENSE](LICENSE).

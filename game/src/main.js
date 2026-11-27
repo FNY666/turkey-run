@@ -26,9 +26,17 @@ resize();
 const game = new Game(canvas);
 
 /** Stage a named screenshot scene, if the address asks for one. */
-const shot = new URL(window.location.href).searchParams.get('shot');
+const params = new URL(window.location.href).searchParams;
+const shot = params.get('shot');
 if (shot) {
-  const staged = stageShot(shot, game.run, 1 / 60);
+  // The seed and the step count may be asked for too, so a scene can be
+  // photographed at a run chosen by measurement and taken again the same way.
+  const seed = Number.parseInt(params.get('seed') ?? '', 10);
+  const steps = Number.parseInt(params.get('steps') ?? '', 10);
+  const staged = stageShot(shot, game.run, 1 / 60, {
+    seed: Number.isFinite(seed) ? seed : undefined,
+    steps: Number.isFinite(steps) ? steps : undefined,
+  });
   game.screen = staged.screen === 'title' ? SCREEN.TITLE : staged.screen === 'over' ? SCREEN.OVER : SCREEN.PLAY;
   game.shotMode = true;
   game.shotName = shot;
@@ -38,6 +46,10 @@ if (shot) {
 /** The loop. */
 function loop(now) {
   game.frame(now);
+  // A staged scene is ready once it has been drawn: the smoke test waits for
+  // this flag before it takes the frame, so the frame it gets is the scene and
+  // not a moment of the loading.
+  if (game.shotMode && window.__shotReady !== true) window.__shotReady = true;
   window.requestAnimationFrame(loop);
 }
 
