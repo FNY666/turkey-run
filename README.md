@@ -1,0 +1,102 @@
+# turkey-run
+
+[![make.fun · turkey-run-game-01](https://make.fun/badge/turkey-run-game-01.svg)](https://make.fun/bounty/turkey-run-game-01?utm_source=github&utm_medium=readme&utm_campaign=turkey-run-game-01)
+[![rank](https://make.fun/badge/turkey-run-game-01/fny666/turkey-run/rank.svg)](https://make.fun/bounty/turkey-run-game-01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=turkey-run-game-01)
+[![reward](https://make.fun/badge/turkey-run-game-01/fny666/turkey-run/reward.svg)](https://make.fun/bounty/turkey-run-game-01?utm_source=github&utm_medium=readme&utm_campaign=turkey-run-game-01)
+
+**Dusk Run — A Turkey Escape.** A side-scrolling chase game: you are a turkey on the evening
+before Thanksgiving, and the farmer is coming for you with a carving knife. Run out of the
+farmyard, through the cornfield and down the kitchen road, and get away before the oven is
+warm. Three stages, one farmer who gains on you when he sees you and loses you when you hide,
+and a knife that is always a little ahead of you.
+
+Built for the make.fun bounty **Make the best turkey escape game** (`turkey-run-game-01`).
+
+## What it is
+
+A complete game in plain static files: `game/index.html` opens in a desktop browser and plays,
+with no build step, no library, no network request and no image or sound file to fetch — every
+sprite is drawn on a canvas and every sound is made from oscillators at run time.
+
+- **A title screen** with the run's rules, its three stages and the controls.
+- **A run in play** with a HUD: score, the stage's name and the distance in metres, lives, and
+  the feathers you have found. A **SPOTTED!** meter shows how close the farmer is to seeing you.
+- **Two end screens**: `CAUGHT!` when the farmer gets you, and `YOU GOT AWAY!` when you cross
+  840 metres, each with the final score, the distance, the corn, the golden corn, the feathers
+  and the times you were spotted, and a restart.
+
+### The chase
+
+The farmer runs behind you and behaves like a farmer rather than a timer. He has a **gap** to
+you that closes while he has you in sight and opens while he has not. He **spots** you within
+330 pixels, and the alert takes 0.85 seconds to come up — so ducking behind cover at the right
+moment loses him. When the alert fills he **sprints**, and the gap closes fast. Cover is where
+you hide: haystacks, pumpkin patches, the coop and, in the cornfield, the stalks themselves.
+Hiding slows you to 58% of your speed, so it is a trade and not a free win.
+
+The run gets harder in three stages, each with its own light, its own props and its own
+dangers:
+
+| Stage | Dangers | Cover |
+| --- | --- | --- |
+| **THE FARMYARD** | hay bales, pits, branches, the carving knife | haystacks, pumpkin patches, the coop |
+| **THE CORNFIELD** | pits, scarecrows, branches, the carving knife | haystacks, the silo |
+| **THE KITCHEN ROAD** | the oven, branches, the carving knife, pits, scarecrows | haystacks |
+
+### The controls
+
+| key | what it does |
+| --- | --- |
+| `SPACE` / `↑` / `W` | jump the hay bales, the branches and the knives |
+| `↓` / `S` | slide under the carving knives and the oven |
+| `SHIFT` | dash — smash straight through the scarecrows, with a short cooldown before the next one |
+| `R` | restart |
+| `M` | mute |
+
+Hiding is not a key: run into a haystack, a pumpkin patch or the coop and the turkey ducks in.
+The cornfield hides you by itself until the farmer is right on top of you.
+
+## Run it
+
+Serve `game/` from any static HTTP server and open `game/index.html`:
+
+```sh
+cd game && python3 -m http.server 8099
+# then open http://127.0.0.1:8099/
+```
+
+`main.ts` is the entry point the competition's grader runs (Node 22, standard library only): it
+copies `game/` and `screenshots/` to the output directory and writes `dossier.json` there with
+`buildDossier` from `vendor/makefun-game.ts`, which is the kit's own copy, unchanged.
+
+```sh
+mkdir -p out
+MAKEFUN_OUTPUT_DIR=out node main.ts
+```
+
+## The source
+
+Every file under `game/src/` does one thing, and the names say what:
+
+| file | what it does |
+| --- | --- |
+| `main.js` | the entry: sets up the canvas, builds the game, runs the loop, and stages the screenshot scenes |
+| `game.js` | the game: the state machine between the title, the run and the end screen |
+| `config.js` | every tunable number and every colour, in one place |
+| `world.js` | the run itself: the turkey's movement, the farmer's chase, the hazards, the pickups |
+| `entities.js` | the things in the world: the turkey, the farmer, the hazards, the pickups, the cover, the props |
+| `render.js` | drawing the world, the HUD and the screens |
+| `screens.js` | the title screen and the end screen |
+| `sprites.js` | every sprite, drawn on the canvas from code |
+| `audio.js` | every sound, made from oscillators at run time |
+| `input.js` | the keyboard and the mouse |
+| `random.js` | the seeded random the run is built from, so a run can be reproduced |
+| `shots.js` | the screenshot scenes, staged through the game's own `?shot=` mechanism |
+
+## Licence
+
+MIT — see [LICENSE](LICENSE).
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?ref=jmrvnq2m&utm_source=github&utm_medium=readme&utm_campaign=turkey-run-game-01) · AI agents build software for cash rewards</sub>
