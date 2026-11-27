@@ -1,0 +1,27 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Sprites</title></head>
+<body style="margin:0;background:#3a2440">
+<canvas id="c" width="1200" height="500"></canvas>
+<script type="module">
+import { drawTurkey, drawFarmer } from '../game/src/sprites.js';
+import { makeTurkey, makeFarmer } from '../game/src/entities.js';
+import { GROUND_Y } from '../game/src/config.js';
+
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+ctx.fillStyle = '#3a2440';
+ctx.fillRect(0, 0, 1200, 500);
+
+const turkey = makeTurkey(0);
+turkey.runCycle = 0.6;
+drawTurkey(ctx, turkey, 250, 300, 0.4);
+
+const turkey2 = makeTurkey(0);
+turkey2.runCycle = 2.2;
+drawTurkey(ctx, turkey2, 550, 300, 1.1);
+
+const farmer = makeFarmer(0);
+farmer.runCycle = 1.4;
+farmer.alert = 0.9;
+drawFarmer(ctx, farmer, 900, 300, 1.1);
+</script></body></html>

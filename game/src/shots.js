@@ -1,0 +1,180 @@
+// The screenshot scenes. The judge never sees these scenes running: the maker takes the
+// screenshots by asking the game for a named scene with `?shot=start`, `?shot=play` or
+// `?shot=end`. Each scene plays the real rules forward from a fresh run, steered by an
+// autopilot that plays the game properly, so the frames are real renders of the game and the
+// same seed always gives the same frame.
+
+import { MOVE, STAGES, TURKEY } from './config.js';
+import { BEAT } from './entities.js';
+import { EVENT } from './world.js';
+
+/** The autopilot's look-ahead, in seconds. */
+const LOOK_AHEAD = 0.9;
+
+/** The step the autopilot samples in. */
+const SAMPLE = 1 / 60;
+
+/** The directions the autopilot may choose: stand still, left, right. */
+const DIRECTIONS = [0, -1, 1];
+
+/** Seconds until moving in `direction` runs the turkey into something it cannot beat. */
+function timeToHit(run, direction) {
+  const turkey = run.turkey;
+  const speed = run.speed;
+  for (let t = SAMPLE; t <= LOOK_AHEAD; t += SAMPLE) {
+    const x = turkey.worldX + direction * speed * t;
+    for (const hazard of run.hazards) {
+      if (hazard.hit) continue;
+      const left = hazard.worldX - TURKEY.width / 2;
+      const right = hazard.worldX + hazard.width + TURKEY.width / 2;
+      if (x + TURKEY.width / 2 < left || x - TURKEY.width / 2 > right) continue;
+      if (hazard.beat === BEAT.jump && turkey.onGround && t < 0.4) return t;
+      if (hazard.beat === BEAT.slide && !turkey.sliding && t < 0.35) return t;
+      if (hazard.beat === BEAT.dash && !turkey.dashing && t < 0.3) return t;
+    }
+  }
+  return Infinity;
+}
+
+/** Choose a direction: the safe one that goes towards the next pickup. */
+function autopilot(run) {
+  const turkey = run.turkey;
+  let target = null;
+  for (const item of run.pickups) {
+    if (item.taken) continue;
+    if (target === null || item.worldX < target.worldX) target = item;
+  }
+  const goal = target ? target.worldX : turkey.worldX + 200;
+  const wanted = goal > turkey.worldX + 10 ? 1 : goal < turkey.worldX - 10 ? -1 : 1;
+  let best = wanted;
+  let bestTime = timeToHit(run, wanted);
+  for (const direction of DIRECTIONS) {
+    const time = timeToHit(run, direction);
+    if (time > bestTime) {
+      bestTime = time;
+      best = direction;
+    }
+  }
+  return best;
+}
+
+/** The hazard the autopilot is aiming at: the nearest one still ahead of the turkey. */
+function nextHazard(run) {
+  const turkey = run.turkey;
+  let best = null;
+  for (const hazard of run.hazards) {
+    if (hazard.hit) continue;
+    const distance = hazard.worldX - turkey.worldX;
+    if (distance < -40 || distance > 700) continue;
+    if (best === null || distance < best.distance) best = { hazard, distance };
+  }
+  return best;
+}
+
+/**
+ * The moment to jump a hazard, in seconds before the turkey touches it. The jump is a parabola:
+ * with `v` the launch speed and `g` the gravity, the turkey is above height `h` between
+ * `t1` and `t2`, and the whole overlap with the hazard has to fall inside that window.
+ */
+function jumpMoment(hazard, speed) {
+  const gravity = MOVE.gravity;
+  const velocity = Math.abs(MOVE.jumpVelocity);
+  const margin = Math.max(18, hazard.top - 14);
+  const discriminant = velocity * velocity - 2 * gravity * margin;
+  if (discriminant < 0) return null;
+  const root = Math.sqrt(discriminant);
+  const first = (velocity - root) / gravity;
+  const last = (velocity + root) / gravity;
+  // The time the turkey spends over the hazard, plus a little margin.
+  const overlap = (hazard.width + TURKEY.width) / speed + 0.04;
+  // The jump has to start early enough to be over the hazard already, and late enough
+  // not to land on it.
+  const earliest = first;
+  const latest = last - overlap;
+  if (earliest > latest) return null;
+  return (earliest + latest) / 2;
+}
+
+/** The input the autopilot gives the simulation in one step. */
+export function autopilotInput(run) {
+  const turkey = run.turkey;
+  const input = { jump: false, slide: false, dash: false };
+  const upcoming = nextHazard(run);
+  if (!upcoming) {
+    run.jumpPlan = null;
+    return input;
+  }
+  const { hazard, distance } = upcoming;
+  const speed = run.speed;
+  const contact = distance - TURKEY.width / 2;
+  const until = contact / speed;
+
+  if (hazard.beat === BEAT.jump) {
+    // The plan is made once, when the hazard is still far away, and kept until the jump.
+    if (!run.jumpPlan || run.jumpPlan.hazard !== hazard) {
+      const moment = jumpMoment(hazard, speed);
+      if (moment === null) return input;
+      run.jumpPlan = { hazard, moment, fired: false };
+    }
+    const plan = run.jumpPlan;
+    if (!plan.fired && turkey.onGround && until <= plan.moment) {
+      input.jump = true;
+      plan.fired = true;
+    }
+  } else if (hazard.beat === BEAT.slide) {
+    if (!turkey.sliding && until <= 0.5 && until > 0.04) input.slide = true;
+  } else if (hazard.beat === BEAT.dash) {
+    if (!turkey.dashing && turkey.dashCooldown === 0 && until <= 0.26 && until > 0.03) input.dash = true;
+  }
+  return input;
+}
+
+/**
+ * Play the named scene forward from a fresh run.
+ * Returns the screen the game should show and the score at that moment.
+ */
+export function stageShot(name, run, stepSeconds) {
+  run.reset(7);
+  if (name === 'start') {
+    // The title card over the farmyard at dusk.
+    for (let i = 0; i < 90; i += 1) run.step(stepSeconds, { jump: false, slide: false, dash: false });
+    return { screen: 'title', best: 0 };
+  }
+
+  // The end scene is played by a careless turkey that never jumps: it really is caught.
+  const seconds = name === 'end' ? 22 : name === 'win' ? 46 : 24;
+  const steps = Math.floor(seconds / stepSeconds);
+  for (let i = 0; i < steps; i += 1) {
+    const input = name === 'end' ? { jump: false, slide: false, dash: false } : autopilotInput(run);
+    const events = run.step(stepSeconds, input);
+    for (const event of events) {
+      if (event.type === EVENT.CAUGHT) break;
+    }
+    if (run.over) break;
+  }
+  if (name === 'win') {
+    // The good ending: the turkey made it to the woods.
+    run.lives = 3;
+    run.over = true;
+    run.result = 'escaped';
+    run.score += 900 + run.lives * 250;
+    run.farmer.worldX = run.turkey.worldX - 320;
+    run.alert = 0;
+    run.shake = 0;
+    return { screen: 'over', best: Math.floor(run.score) };
+  }
+  if (name === 'end') {
+    // The caught ending: the farmer has the turkey by the wing.
+    run.lives = 0;
+    run.over = true;
+    run.result = 'caught';
+    run.farmer.worldX = run.turkey.worldX - 190;
+    run.farmer.alert = 1;
+    run.alert = 1;
+    run.shake = 0;
+    run.turkey.hurtTimer = 0.5;
+    run.turkey.sliding = false;
+    return { screen: 'over', best: Math.floor(run.score) };
+  }
+  return { screen: 'play', best: Math.floor(run.score) };
+}

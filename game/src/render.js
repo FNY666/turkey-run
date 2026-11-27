@@ -1,0 +1,308 @@
+// The renderer: it draws the world as the camera sees it, then the HUD on top of it. The camera
+// keeps the turkey at a fixed place on the screen and everything else slides past, in layers
+// that scroll at different speeds.
+
+import { CAMERA_LEAD, GROUND_Y, PALETTE, PIXELS_PER_METRE, VIEW } from './config.js';
+import { HAZARD } from './entities.js';
+import { drawBranch, drawCornStalk, drawCover, drawFarmer, drawFlyingKnife, drawHay, drawKnife, drawOven, drawPickup, drawPit, drawProp, drawScarecrow, drawTurkey } from './sprites.js';
+
+/** Where the turkey stands on the screen. */
+export const TURKEY_X = 420;
+
+/** The screen position of a world position. */
+export function screenX(run, worldX) {
+  return TURKEY_X + (worldX - run.turkey.worldX);
+}
+
+/** An ellipse path, used all over the renderer. */
+function ellipse(ctx, x, y, rx, ry) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  ctx.closePath();
+}
+
+/** A vertical gradient sky, from the stage's palette. */
+function drawSky(ctx, run, stage, time) {
+  const gradient = ctx.createLinearGradient(0, 0, 0, GROUND_Y + 40);
+  gradient.addColorStop(0, stage.sky[0]);
+  gradient.addColorStop(0.42, stage.sky[1]);
+  gradient.addColorStop(0.74, stage.sky[2]);
+  gradient.addColorStop(1, stage.sky[3]);
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+
+  // The low sun, sinking as the run goes on.
+  const sunY = 400 - Math.min(120, run.distance * 0.35);
+  const glow = ctx.createRadialGradient(880, sunY, 10, 880, sunY, 320);
+  glow.addColorStop(0, 'rgba(255,240,200,0.95)');
+  glow.addColorStop(0.22, 'rgba(255,190,110,0.55)');
+  glow.addColorStop(0.6, 'rgba(255,140,80,0.18)');
+  glow.addColorStop(1, 'rgba(255,120,70,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(400, 60, 960, 620);
+  ctx.fillStyle = stage.sun;
+  ellipse(ctx, 880, sunY, 52, 52);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,250,225,0.9)';
+  ellipse(ctx, 880, sunY, 38, 38);
+  ctx.fill();
+
+  // Long thin clouds, drifting.
+  ctx.fillStyle = 'rgba(255,190,140,0.16)';
+  for (let i = 0; i < 7; i += 1) {
+    const drift = (time * 6 + i * 260 - run.distance * 1.2) % 1800;
+    const x = ((drift % 1800) + 1800) % 1800 - 300;
+    const y = 90 + (i % 3) * 62;
+    ellipse(ctx, x, y, 110 - (i % 3) * 18, 12);
+    ctx.fill();
+  }
+}
+
+/** The hills on the horizon, in two parallax layers. */
+function drawHills(ctx, run, stage, time) {
+  for (const [layer, colour, speed, height] of [[0, stage.hills[0], 0.12, 120], [1, stage.hills[1], 0.26, 86]]) {
+    ctx.fillStyle = colour;
+    const offset = (run.turkey.worldX * speed) % 420;
+    for (let i = -1; i < 5; i += 1) {
+      const x = i * 420 - offset;
+      ctx.beginPath();
+      ctx.moveTo(x, GROUND_Y + 6);
+      ctx.quadraticCurveTo(x + 105, GROUND_Y + 6 - height, x + 210, GROUND_Y + 6);
+      ctx.quadraticCurveTo(x + 315, GROUND_Y + 6 - height * 0.7, x + 420, GROUND_Y + 6);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  // A line of dark trees on the far ridge.
+  ctx.fillStyle = stage.tree;
+  const treeOffset = (run.turkey.worldX * 0.4) % 150;
+  for (let i = -1; i < 12; i += 1) {
+    const x = i * 150 - treeOffset;
+    const height = 60 + ((i * 37) % 46);
+    ctx.beginPath();
+    ctx.moveTo(x, GROUND_Y + 4);
+    ctx.lineTo(x + 30, GROUND_Y + 4 - height);
+    ctx.lineTo(x + 60, GROUND_Y + 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x + 20, GROUND_Y + 4);
+    ctx.lineTo(x + 44, GROUND_Y + 4 - height * 0.72);
+    ctx.lineTo(x + 68, GROUND_Y + 4);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+/** The ground the turkey runs on, with a lit strip along the top. */
+function drawGround(ctx, run, stage) {
+  ctx.fillStyle = stage.ground;
+  ctx.fillRect(0, GROUND_Y + 6, VIEW.width, VIEW.height - GROUND_Y);
+  ctx.fillStyle = 'rgba(255,180,110,0.10)';
+  ctx.fillRect(0, GROUND_Y + 6, VIEW.width, 10);
+  // Tufts of grass and stones, spaced along the run.
+  const offset = run.turkey.worldX % 90;
+  ctx.strokeStyle = 'rgba(150,110,60,0.5)';
+  ctx.lineWidth = 2;
+  for (let i = -1; i < 16; i += 1) {
+    const x = i * 90 - offset;
+    ctx.beginPath();
+    ctx.moveTo(x, GROUND_Y + 6);
+    ctx.lineTo(x + 4, GROUND_Y - 4);
+    ctx.moveTo(x + 10, GROUND_Y + 6);
+    ctx.lineTo(x + 15, GROUND_Y - 2);
+    ctx.stroke();
+  }
+}
+
+/** The corn rows of the middle stage. */
+function drawCornfield(ctx, run, time) {
+  if (run.stage !== 1) return;
+  const offset = (run.turkey.worldX * 0.85) % 130;
+  for (let i = -1; i < 13; i += 1) {
+    const x = i * 130 - offset;
+    drawCornStalk(ctx, x, GROUND_Y + 6, 150, time);
+  }
+}
+
+/** The props, the cover, the hazards and the pickups, in the order they are seen. */
+function drawWorldObjects(ctx, run, time) {
+  for (const prop of run.props) {
+    const x = screenX(run, prop.worldX);
+    if (x < -260 || x > VIEW.width + 260) continue;
+    drawProp(ctx, prop, x, GROUND_Y + 6, time);
+  }
+  for (const cover of run.covers) {
+    const x = screenX(run, cover.worldX);
+    if (x < -220 || x > VIEW.width + 220) continue;
+    drawCover(ctx, cover, x, GROUND_Y + 6, time);
+  }
+  for (const hazard of run.hazards) {
+    const x = screenX(run, hazard.worldX);
+    if (x < -220 || x > VIEW.width + 220) continue;
+    if (hazard.kind === HAZARD.HAY) drawHay(ctx, x, GROUND_Y + 6, hazard.width, hazard.height);
+    else if (hazard.kind === HAZARD.PIT) drawPit(ctx, x, GROUND_Y + 6, hazard.width, hazard.depth ?? 40);
+    else if (hazard.kind === HAZARD.BRANCH) drawBranch(ctx, x, GROUND_Y + 6, hazard.width, hazard.height);
+    else if (hazard.kind === HAZARD.SCARECROW) drawScarecrow(ctx, x, GROUND_Y + 6, hazard.height, time);
+    else if (hazard.kind === HAZARD.OVEN) drawOven(ctx, x, GROUND_Y + 6, hazard.width, hazard.height, time);
+    else if (hazard.kind === HAZARD.KNIFE) drawKnife(ctx, x, GROUND_Y + 6, hazard.height);
+  }
+  for (const item of run.pickups) {
+    if (item.taken) continue;
+    const x = screenX(run, item.worldX);
+    if (x < -80 || x > VIEW.width + 80) continue;
+    drawPickup(ctx, item, x, GROUND_Y + 6, time);
+  }
+  for (const knife of run.thrownKnives) {
+    const x = screenX(run, knife.worldX);
+    if (x < -80 || x > VIEW.width + 80) continue;
+    drawFlyingKnife(ctx, x, GROUND_Y + 6 + knife.y, knife.spin);
+  }
+}
+
+/** The farmer behind the turkey. */
+function drawFarmerLayer(ctx, run, time) {
+  const x = screenX(run, run.farmer.worldX);
+  if (x < -200 || x > VIEW.width + 200) return;
+  drawFarmer(ctx, run.farmer, x, GROUND_Y + 6, time);
+}
+
+/** The turkey itself. */
+function drawTurkeyLayer(ctx, run, time) {
+  drawTurkey(ctx, run.turkey, TURKEY_X, GROUND_Y + 6, time);
+}
+
+/** The particles and the floating labels. */
+function drawEffects(ctx, run) {
+  for (const particle of run.particles) {
+    ctx.globalAlpha = Math.max(0, Math.min(1, particle.life / particle.maxLife));
+    ctx.fillStyle = particle.colour;
+    ellipse(ctx, particle.x, particle.y, particle.size, particle.size);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 30px Georgia, "DejaVu Serif", serif';
+  for (const popup of run.popups) {
+    ctx.globalAlpha = Math.max(0, Math.min(1, popup.life / popup.maxLife));
+    ctx.fillStyle = PALETTE.ink;
+    ctx.fillText(popup.text, popup.x + 2, popup.y + 2);
+    ctx.fillStyle = popup.colour;
+    ctx.fillText(popup.text, popup.x, popup.y);
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** A vignette that frames the scene. */
+function drawVignette(ctx) {
+  const gradient = ctx.createRadialGradient(VIEW.width / 2, VIEW.height / 2, 300, VIEW.width / 2, VIEW.height / 2, 820);
+  gradient.addColorStop(0, 'rgba(0,0,0,0)');
+  gradient.addColorStop(1, 'rgba(20,8,16,0.55)');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+}
+
+/** The whole scene: sky, hills, ground, objects, the farmer, the turkey, the effects. */
+export function drawScene(ctx, run, time) {
+  const stage = run.stageDef;
+  drawSky(ctx, run, stage, time);
+  drawHills(ctx, run, stage, time);
+  drawGround(ctx, run, stage);
+  drawCornfield(ctx, run, time);
+  drawWorldObjects(ctx, run, time);
+  drawFarmerLayer(ctx, run, time);
+  drawTurkeyLayer(ctx, run, time);
+  drawEffects(ctx, run);
+  drawVignette(ctx);
+}
+
+/** A rounded panel behind the menus. */
+export function drawPanel(ctx, x, y, w, h, alpha = 0.72) {
+  ctx.fillStyle = `rgba(24,12,20,${alpha})`;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, 18);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(242,165,74,0.55)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+}
+
+/** Text with a dark outline, so it reads over any background. */
+export function drawText(ctx, text, x, y, size, colour, align = 'center', font = 'Georgia, "DejaVu Serif", serif') {
+  ctx.save();
+  ctx.font = `bold ${size}px ${font}`;
+  ctx.textAlign = align;
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = Math.max(3, size / 9);
+  ctx.strokeStyle = 'rgba(20,8,14,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = colour;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+/** The HUD during a run: score, distance, lives, feathers and the chase meter. */
+export function drawHud(ctx, run, time, muted) {
+  const stage = run.stageDef;
+
+  // The score, top left.
+  drawPanel(ctx, 24, 20, 250, 92, 0.55);
+  drawText(ctx, 'SCORE', 44, 42, 15, '#f6e3c2', 'left', '"DejaVu Sans", sans-serif');
+  drawText(ctx, String(Math.floor(run.score)).padStart(5, '0'), 44, 78, 34, PALETTE.amber, 'left');
+
+  // The distance and the stage, top centre.
+  drawPanel(ctx, 500, 20, 280, 76, 0.5);
+  drawText(ctx, stage.name, 640, 44, 19, '#f6e3c2');
+  drawText(ctx, `${Math.floor(run.distance)} m`, 640, 74, 22, PALETTE.cream);
+
+  // The lives and the feathers, top right.
+  drawPanel(ctx, 1006, 20, 250, 92, 0.55);
+  drawText(ctx, 'LIVES', 1028, 42, 15, '#f6e3c2', 'left', '"DejaVu Sans", sans-serif');
+  for (let i = 0; i < 3; i += 1) {
+    const alive = i < run.lives;
+    ctx.fillStyle = alive ? PALETTE.blood : 'rgba(120,60,60,0.35)';
+    ellipse(ctx, 1038 + i * 30, 74, 11, 13);
+    ctx.fill();
+    if (alive) {
+      ctx.strokeStyle = 'rgba(20,8,14,0.6)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    }
+  }
+  drawText(ctx, 'FEATHERS', 1140, 46, 13, '#f6e3c2', 'left', '"DejaVu Sans", sans-serif');
+  for (let i = 0; i < 5; i += 1) {
+    const has = i < run.turkey.feathers;
+    ctx.fillStyle = has ? '#f2e7d2' : 'rgba(220,210,190,0.2)';
+    ellipse(ctx, 1152 + i * 17, 74, 6, 12, 0.25);
+    ctx.fill();
+  }
+
+  // The chase meter: how close the farmer is, and whether he has seen the turkey.
+  const gap = Math.max(0, Math.min(1, 1 - run.gap / 560));
+  const meterX = 24;
+  const meterY = 128;
+  const meterW = 250;
+  drawPanel(ctx, meterX - 2, meterY - 20, meterW + 4, 42, 0.5);
+  drawText(ctx, run.alert > 0.35 ? 'SPOTTED!' : 'THE FARMER', meterX + 10, meterY - 4, 14,
+    run.alert > 0.35 ? '#ff8a5c' : '#f6e3c2', 'left', '"DejaVu Sans", sans-serif');
+  ctx.fillStyle = 'rgba(20,10,16,0.7)';
+  ctx.fillRect(meterX, meterY + 6, meterW, 10);
+  const gradient = ctx.createLinearGradient(meterX, 0, meterX + meterW, 0);
+  gradient.addColorStop(0, '#f2c14a');
+  gradient.addColorStop(0.6, '#e2622c');
+  gradient.addColorStop(1, '#a8332b');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(meterX, meterY + 6, meterW * gap, 10);
+  ctx.strokeStyle = 'rgba(246,227,194,0.5)';
+  ctx.lineWidth = 1.4;
+  ctx.strokeRect(meterX, meterY + 6, meterW, 10);
+
+  // The dash cooldown.
+  const dashReady = run.turkey.dashCooldown === 0;
+  drawText(ctx, dashReady ? 'DASH READY' : 'DASH', 640, 112, 13,
+    dashReady ? '#f6e3c2' : 'rgba(246,227,194,0.45)', 'center', '"DejaVu Sans", sans-serif');
+
+  // The mute mark.
+  if (muted) drawText(ctx, 'MUTED (M)', 1252, 140, 13, 'rgba(246,227,194,0.7)', 'right', '"DejaVu Sans", sans-serif');
+}
