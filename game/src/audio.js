@@ -37,11 +37,6 @@ export function toggleMute() {
   return muted;
 }
 
-/** True when the sound is off. */
-export function isMuted() {
-  return muted;
-}
-
 /** A single synthesised note: a plucked string for music, a shaped noise burst for effects. */
 function tone(frequency, duration, type, volume, when = 0, sweep = 0) {
   if (!context) return;

@@ -7,9 +7,6 @@ export const VIEW = { width: 1280, height: 720 };
 /** The ground line: everything stands on it, the sky is above it. */
 export const GROUND_Y = 548;
 
-/** Where the turkey sits on the screen, and how far the camera looks ahead of it. */
-export const CAMERA_LEAD = 250;
-
 /** Physics of the jump, the slide and the dash. */
 export const MOVE = {
   gravity: 2500,

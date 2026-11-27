@@ -2,7 +2,7 @@
 // in the turkey's way. Each factory returns a plain object; the simulation in world.js moves
 // them and the renderer in render.js draws them.
 
-import { MOVE, TURKEY, PIXELS_PER_METRE } from './config.js';
+import { MOVE, TURKEY } from './config.js';
 
 /** A fresh turkey: the player. */
 export function makeTurkey(worldX) {
@@ -131,9 +131,4 @@ export function makeParticle(x, y, vx, vy, life, colour, size, gravity = 900) {
 /** A floating label that rises and fades, for score and word popups. */
 export function makePopup(x, y, text, colour) {
   return { x, y, text, colour, life: 1.1, maxLife: 1.1 };
-}
-
-/** How many metres a world distance is. */
-export function toMetres(worldX) {
-  return Math.floor(worldX / PIXELS_PER_METRE);
 }

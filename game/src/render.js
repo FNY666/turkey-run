@@ -2,7 +2,7 @@
 // keeps the turkey at a fixed place on the screen and everything else slides past, in layers
 // that scroll at different speeds.
 
-import { CAMERA_LEAD, GROUND_Y, PALETTE, PIXELS_PER_METRE, VIEW } from './config.js';
+import { GROUND_Y, PALETTE, VIEW } from './config.js';
 import { HAZARD } from './entities.js';
 import { drawBranch, drawCornStalk, drawCover, drawFarmer, drawFlyingKnife, drawHay, drawKnife, drawOven, drawPickup, drawPit, drawProp, drawScarecrow, drawTurkey } from './sprites.js';
 
