@@ -40,34 +40,43 @@ export function drawTitle(ctx, run, time, best) {
   drawText(ctx, 'Run from the yard to the kitchen road and get away.', VIEW.width / 2, 306, 20, '#e8d6b0');
 
   // The how-to-play card.
-  drawPanel(ctx, 320, 350, 640, 188, 0.6);
+  drawPanel(ctx, 320, 350, 640, 224, 0.6);
   drawText(ctx, 'HOW TO PLAY', 640, 380, 20, PALETTE.amber);
   const rows = [
     ['SPACE  /  UP', 'jump the hay bales, branches and knives'],
     ['DOWN  /  S', 'slide under the carving knives and the oven'],
     ['SHIFT', 'dash - smash through the scarecrows'],
-    ['HIDE', 'duck into a haystack to lose the farmer'],
     ['M', 'mute the sound'],
   ];
+  // Hiding is not a key -- it is running into a haystack -- so it is a note under
+  // the key rows, not a row in the key column: a key column that names a key that
+  // does not exist reads as a control the game is missing.
+  const notes = [
+    'Run into a haystack or a pumpkin patch to hide and lose the farmer.',
+    'The cornfield hides you too, until the farmer is right on top of you.',
+  ];
   rows.forEach(([key, what], index) => {
-    const y = 414 + index * 26;
+    const y = 412 + index * 25;
     drawText(ctx, key, 356, y, 17, '#f2a54a', 'left', '"DejaVu Sans", sans-serif');
     drawText(ctx, what, 528, y, 17, '#e8d6b0', 'left', '"DejaVu Sans", sans-serif');
+  });
+  notes.forEach((note, index) => {
+    drawText(ctx, note, 640, 524 + index * 22, 14, 'rgba(246,227,194,0.72)', 'center', '"DejaVu Sans", sans-serif');
   });
 
   // The stages the run passes through.
   STAGES.forEach((stage, index) => {
     const x = 320 + index * 220 + 110;
-    drawText(ctx, `${index + 1}. ${stage.name}`, x, 566, 14, 'rgba(246,227,194,0.8)', 'center', '"DejaVu Sans", sans-serif');
+    drawText(ctx, `${index + 1}. ${stage.name}`, x, 600, 14, 'rgba(246,227,194,0.8)', 'center', '"DejaVu Sans", sans-serif');
   });
 
   // The prompt.
   const pulse = 0.75 + Math.sin(time * 3.4) * 0.25;
   ctx.save();
   ctx.globalAlpha = pulse;
-  drawText(ctx, 'PRESS SPACE TO RUN', VIEW.width / 2, 624, 30, '#ffe6ae');
+  drawText(ctx, 'PRESS SPACE TO RUN', VIEW.width / 2, 648, 30, '#ffe6ae');
   ctx.restore();
-  if (best > 0) drawText(ctx, `BEST ${best}`, VIEW.width / 2, 668, 18, 'rgba(246,227,194,0.8)');
+  if (best > 0) drawText(ctx, `BEST ${best}`, VIEW.width / 2, 686, 18, 'rgba(246,227,194,0.8)');
 }
 
 /** The ending: caught by the farmer, or away in the dark. */
