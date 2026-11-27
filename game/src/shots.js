@@ -101,7 +101,7 @@ export function autopilotInput(run) {
   const input = { jump: false, slide: false, dash: false };
   const upcoming = nextHazard(run);
   if (!upcoming) {
-    run.jumpPlan = null;
+    run.plan = null;
     return input;
   }
   const { hazard, distance } = upcoming;
@@ -111,20 +111,40 @@ export function autopilotInput(run) {
 
   if (hazard.beat === BEAT.jump) {
     // The plan is made once, when the hazard is still far away, and kept until the jump.
-    if (!run.jumpPlan || run.jumpPlan.hazard !== hazard) {
+    if (!run.plan || run.plan.hazard !== hazard) {
       const moment = jumpMoment(hazard, speed);
       if (moment === null) return input;
-      run.jumpPlan = { hazard, moment, fired: false };
+      run.plan = { hazard, moment, fired: false };
     }
-    const plan = run.jumpPlan;
+    const plan = run.plan;
     if (!plan.fired && turkey.onGround && until <= plan.moment) {
       input.jump = true;
       plan.fired = true;
     }
-  } else if (hazard.beat === BEAT.slide) {
-    if (!turkey.sliding && until <= 0.5 && until > 0.04) input.slide = true;
-  } else if (hazard.beat === BEAT.dash) {
-    if (!turkey.dashing && turkey.dashCooldown === 0 && until <= 0.26 && until > 0.03) input.dash = true;
+    return input;
+  }
+
+  if (hazard.beat === BEAT.slide) {
+    // The slide is slower than the run, so the time to the oven is counted at the slide
+    // speed: the slide has to start further away to still be going when it arrives.
+    const slideSpeed = speed * MOVE.slideSpeed;
+    const slideUntil = contact / slideSpeed;
+    if (!turkey.sliding && slideUntil <= MOVE.slideSeconds - 0.1 && slideUntil > 0.04) {
+      input.slide = true;
+    }
+    return input;
+  }
+
+  if (hazard.beat === BEAT.dash) {
+    // The dash has to be ready when the scarecrow arrives. If the cooldown is still
+    // running, the turkey jumps the scarecrow instead: there is always a way past.
+    const ready = turkey.dashCooldown === 0;
+    if (!turkey.dashing && ready && until <= 0.26 && until > 0.03) {
+      input.dash = true;
+    } else if (!ready && !turkey.sliding && until <= 0.42 && until > 0.04) {
+      // The dash is still cooling: slide under the scarecrow's arms instead.
+      input.slide = true;
+    }
   }
   return input;
 }
@@ -135,6 +155,23 @@ export function autopilotInput(run) {
  */
 export function stageShot(name, run, stepSeconds) {
   run.reset(7);
+  // A named stage starts the run there, so the maker can photograph any part of it.
+  const stageName = name.startsWith('stage-') ? name.slice(6) : null;
+  if (stageName !== null) {
+    // Start the run in that stage: the turkey is put where the stage begins.
+    const stage = STAGES.find((entry) => entry.name.toLowerCase().includes(stageName));
+    if (stage) {
+      run.distance = stage.distance;
+      run.stage = STAGES.indexOf(stage);
+      run.turkey.worldX = 0;
+      run.farmer.worldX = -300;
+      run.gap = 300;
+      run.nextHazardAt = 900;
+      run.nextPickupAt = 300;
+      run.nextPropAt = 150;
+      run.nextCoverAt = 1500;
+    }
+  }
   if (name === 'start') {
     // The title card over the farmyard at dusk.
     for (let i = 0; i < 90; i += 1) run.step(stepSeconds, { jump: false, slide: false, dash: false });

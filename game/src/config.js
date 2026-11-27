@@ -14,11 +14,11 @@ export const CAMERA_LEAD = 250;
 export const MOVE = {
   gravity: 2500,
   jumpVelocity: -980,
-  slideSeconds: 0.62,
+  slideSeconds: 0.72,
   slideSpeed: 0.62,
-  dashSeconds: 0.34,
+  dashSeconds: 0.42,
   dashSpeed: 1.72,
-  dashCooldown: 1.15,
+  dashCooldown: 0.95,
   hitStunSeconds: 0.55,
   invulnerableSeconds: 1.7,
 };

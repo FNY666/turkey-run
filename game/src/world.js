@@ -316,17 +316,21 @@ export class Run {
       }
     }
 
-    // He throws a carving knife once he has seen the turkey and is close.
+    // He throws a carving knife once he has seen the turkey and is close. The knife arcs
+    // over the turkey's head and lands ahead of it, so it is a warning to run faster.
     farmer.throwTimer -= dt;
-    if (farmer.throwTimer <= 0 && this.alert > 0.4 && this.gap < 420) {
-      farmer.throwTimer = between(this.random, 2.6, 4.2);
+    if (farmer.throwTimer <= 0 && this.alert > 0.4 && this.gap < 380) {
+      farmer.throwTimer = between(this.random, 3.2, 5.0);
+      const flight = between(this.random, 0.9, 1.3);
       this.thrownKnives.push({
         worldX: farmer.worldX + 40,
-        y: 300,
-        vy: -40,
-        vx: 260 + this.alert * 180,
+        y: 260,
+        vy: -260,
+        // It lands about where the turkey will be when it comes down.
+        vx: (this.gap + 120) / flight,
         spin: 0,
         landed: false,
+        flight,
       });
     }
   }
@@ -379,8 +383,9 @@ export class Run {
   /** True when the turkey's current pose gets it past the hazard. */
   beatsHazard(hazard, turkey) {
     if (hazard.beat === BEAT.jump) return !turkey.onGround;
+    // A sliding turkey is low enough for anything with a gap above the ground.
     if (hazard.beat === BEAT.slide) return turkey.sliding;
-    if (hazard.beat === BEAT.dash) return turkey.dashing;
+    if (hazard.beat === BEAT.dash) return turkey.dashing || (turkey.sliding && hazard.bottom > 0);
     return false;
   }
 
@@ -465,12 +470,15 @@ export class Run {
         knife.landed = true;
         knife.y = 470;
         this.spawnParticle(knife.worldX - this.turkey.worldX + 420, 470, 0, -120, 0.4, '#d9e2ea', 4, 700);
+        continue;
       }
       const turkey = this.turkey;
       const playerLeft = turkey.worldX - TURKEY.width / 2;
       const playerRight = turkey.worldX + TURKEY.width / 2;
-      const vertical = knife.y > turkey.y - 20 && knife.y < turkey.y + (turkey.sliding ? TURKEY.slideHeight : TURKEY.height);
-      if (playerRight > knife.worldX - 16 && playerLeft < knife.worldX + 16 && vertical && turkey.invulnerable === 0) {
+      // The knife only hurts at the height of the turkey's body, and a turkey that is
+      // airborne is over it.
+      const vertical = knife.y > turkey.y + 12 && knife.y < turkey.y + (turkey.sliding ? TURKEY.slideHeight : TURKEY.height);
+      if (playerRight > knife.worldX - 14 && playerLeft < knife.worldX + 14 && vertical && turkey.invulnerable === 0) {
         knife.landed = true;
         this.onHit({ kind: HAZARD.KNIFE });
       }
@@ -508,13 +516,21 @@ export class Run {
     const turkey = this.turkey;
     const ahead = turkey.worldX + VIEW_AHEAD;
     const stage = this.stageDef;
+    const speed = this.speed;
 
+    // The obstacles come closer together as the run goes on, so the pace keeps rising
+    // inside a stage as well as between the stages.
+    const pressure = Math.min(1, this.distance / ESCAPE_METRES);
     while (this.nextHazardAt < ahead) {
       const worldX = this.nextHazardAt;
       const kind = pick(this.random, stage.obstacles);
       const hazard = this.buildHazard(kind, worldX);
       this.hazards.push(hazard);
-      this.nextHazardAt += between(this.random, 380, 620);
+      // The obstacles never stand closer together than one jump, so a single jump can
+      // always clear one and land before the next. The jump is about 0.78 seconds long.
+      const jumpLength = speed * 0.78;
+      const gap = Math.max(jumpLength + 70, between(this.random, 460, 700) - pressure * 140);
+      this.nextHazardAt += gap;
     }
 
     while (this.nextPickupAt < ahead) {
@@ -525,7 +541,7 @@ export class Run {
       else if (roll > 0.78) kind = 'feather';
       const y = kind === 'feather' ? -between(this.random, 90, 190) : -between(this.random, 30, 110);
       this.pickups.push(makePickup(kind, worldX, y, kind === 'feather' ? 40 : 34));
-      this.nextPickupAt += between(this.random, 220, 420);
+      this.nextPickupAt += between(this.random, 250, 460) - pressure * 60;
     }
 
     while (this.nextPropAt < ahead) {
@@ -568,8 +584,8 @@ export class Run {
       return makeHazard(HAZARD.BRANCH, worldX, BEAT.jump, 104, 68, { top: 68, bottom: 0 });
     }
     if (kind === HAZARD.SCARECROW) {
-      // A scarecrow: dash through it.
-      return makeHazard(HAZARD.SCARECROW, worldX, BEAT.dash, 60, 140, { top: 140, bottom: 0 });
+      // A scarecrow: dash through it, or slide under its outstretched arms.
+      return makeHazard(HAZARD.SCARECROW, worldX, BEAT.dash, 60, 140, { top: 140, bottom: 46 });
     }
     if (kind === HAZARD.OVEN) {
       // The oven's open door: slide under the counter.
