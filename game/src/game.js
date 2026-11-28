@@ -9,6 +9,9 @@ import { drawEnding, drawTitle } from './screens.js';
 import { EVENT, Run, STEP } from './world.js';
 import { chaseInput } from './shots.js';
 
+/** Where the best score is kept between visits. */
+const BEST_KEY = 'dusk-run.best';
+
 /** The states the game is in. */
 export const SCREEN = {
   TITLE: 'title',
@@ -26,7 +29,7 @@ export class Game {
     this.time = 0;
     this.accumulator = 0;
     this.last = 0;
-    this.best = 0;
+    this.best = this.loadBest();
     this.newBest = false;
     this.paused = false;
     this.muted = false;
@@ -53,6 +56,33 @@ export class Game {
       return new URL(window.location.href).searchParams.get('shot') ?? '';
     } catch {
       return '';
+    }
+  }
+
+  /**
+   * The best score, kept between visits.
+   *
+   * A run you can beat once and then forget is a run you do not play again, and
+   * "a reason to run again" is one of the things the competition asks for. The
+   * score was kept in memory only, so it was gone the moment the page closed.
+   * localStorage can be refused or full, so every read and write is guarded.
+   */
+  loadBest() {
+    try {
+      const stored = window.localStorage.getItem(BEST_KEY);
+      const value = Number.parseInt(stored ?? '', 10);
+      return Number.isFinite(value) && value > 0 ? value : 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  /** Keep the best score, so the next visit starts from it. */
+  saveBest(value) {
+    try {
+      window.localStorage.setItem(BEST_KEY, String(value));
+    } catch {
+      // A refused or full store is not a reason to stop the game.
     }
   }
 
@@ -158,6 +188,7 @@ export class Game {
     if (score > this.best) {
       this.best = score;
       this.newBest = true;
+      this.saveBest(score);
     }
     stopMusic();
   }

@@ -489,20 +489,20 @@ export class Run {
       this.comboTimer = 2.2;
       this.stat.corn += 1;
       this.emit(EVENT.PICKUP, { kind: 'corn' });
-      this.spawnPopup(item.worldX - this.turkey.worldX + 420, 460, '+10', '#f7c948');
+      this.spawnPopup(item.worldX - this.turkey.worldX + 420, 400, '+10', '#f7c948');
     } else if (item.pickup === 'golden') {
       this.score += SCORE.goldenCorn;
       this.combo += 1;
       this.comboTimer = 3;
       this.stat.golden += 1;
       this.emit(EVENT.PICKUP, { kind: 'golden' });
-      this.spawnPopup(item.worldX - this.turkey.worldX + 420, 440, '+60', '#f6b45c');
+      this.spawnPopup(item.worldX - this.turkey.worldX + 420, 380, '+60', '#f6b45c');
     } else if (item.pickup === 'feather') {
       this.score += SCORE.feather;
       this.turkey.feathers = Math.min(5, this.turkey.feathers + 1);
       this.stat.feathers += 1;
       this.emit(EVENT.PICKUP, { kind: 'feather' });
-      this.spawnPopup(item.worldX - this.turkey.worldX + 420, 440, '+25 FEATHER', '#e8d6b0');
+      this.spawnPopup(item.worldX - this.turkey.worldX + 420, 380, '+25 FEATHER', '#e8d6b0');
     }
   }
 

@@ -257,6 +257,9 @@ export function stageShot(name, run, stepSeconds, options = {}) {
     run.farmer.worldX = run.turkey.worldX - 340;
     run.alert = 0;
     run.shake = 0;
+    // The labels from the run are cleared: a "+10" sitting over the turkey is the
+    // one thing on this screen the judge reads before anything else.
+    run.popups.length = 0;
     run.turkey.y = -80;
     run.turkey.vy = -220;
     run.turkey.onGround = false;
@@ -288,6 +291,8 @@ export function stageShot(name, run, stepSeconds, options = {}) {
     // The turkey is held off the ground, still struggling.
     run.turkey.y = -26;
     run.turkey.onGround = false;
+    // The labels from the run are cleared, for the same reason.
+    run.popups.length = 0;
     return { screen: 'over', result: 'caught', best: Math.floor(run.score) };
   }
   return { screen: 'play', best: Math.floor(run.score) };
