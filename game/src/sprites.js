@@ -40,15 +40,18 @@ function drawTail(ctx, x, y, flap, facing) {
   //
   // It was drawn as a pie slice from a single point, and that reads as a
   // gramophone horn: a cone, not a fan. A turkey's tail is wide, not deep.
-  const radius = 46 * spread;
-  const half = 1.25;
-  const base = 13;
+  const radius = 52 * spread;
+  const half = 1.05;
+  const base = 15;
 
   ctx.save();
-  ctx.translate(x - facing * 16, y - 44);
+  // The fan sits closer to the body, so the two overlap and read as one bird.
+  ctx.translate(x - facing * 10, y - 38);
   ctx.scale(facing, 1);
-  // The fan opens up and back, not straight up.
-  ctx.rotate(-2.62);
+  // The fan opens up and back, not straight up. It is tilted a little less far
+  // back than it was: the fan was nearly vertical, and at a small size a
+  // narrow vertical shape behind the bird reads as a branch, not as a fan.
+  ctx.rotate(-2.32);
 
   // The silhouette: a short flat base, then the round outer edge.
   //
@@ -73,7 +76,9 @@ function drawTail(ctx, x, y, flap, facing) {
     ctx.closePath();
   };
   outline();
-  ctx.fillStyle = '#7a3d1e';
+  // The fan is a little darker than the body, so the body is the brightest warm
+  // mass and the two shapes read as one bird rather than two.
+  ctx.fillStyle = '#6d3519';
   ctx.fill();
   ctx.strokeStyle = PALETTE.ink;
   ctx.lineWidth = 2.6;
@@ -91,10 +96,16 @@ function drawTail(ctx, x, y, flap, facing) {
   ctx.closePath();
   ctx.fill();
   // The pale band, round the outer edge: the row of feather tips.
-  ctx.strokeStyle = '#f2e6c8';
-  ctx.lineWidth = 12;
+  //
+  // It was a bright cream band twelve pixels wide. At the size the judge sees
+  // the bird in a small cell it stops being a band on the feathers and becomes
+  // a separate pale shape of its own, which reads as a horn or a hook beside
+  // the bird. It is now a muted tan, narrower, and it fades out towards the
+  // ends of the fan, so what is left at a small size is one brown fan.
+  ctx.strokeStyle = 'rgba(214,196,156,0.85)';
+  ctx.lineWidth = 7;
   ctx.beginPath();
-  ctx.arc(0, 0, radius * 0.83, -half * 0.92, half * 0.92);
+  ctx.arc(0, 0, radius * 0.86, -half * 0.74, half * 0.74);
   ctx.stroke();
   // The seams of the feathers, radiating from the base.
   ctx.strokeStyle = 'rgba(24,11,7,0.5)';

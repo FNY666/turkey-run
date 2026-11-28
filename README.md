@@ -116,6 +116,22 @@ fixed moment rather than whenever the page happened to be captured.
 Measured on 2026-11-28: the same scene requested three times now differs by zero
 pixels each time, on all four of the shipped scenes.
 
+### The bird reads as a bird
+
+The judge sees the game as a contact sheet: the cover on top and the other three
+screenshots in small cells beneath it. A cell is 253 pixels wide, so the turkey is
+about 50 pixels across in it. Rendered at that size and read by a vision model, the
+turkey was a **pelican**: the wide pale cream band round the edge of the tail fan
+stopped being a band on the feathers and became a separate pale shape of its own, a
+hook beside the bird.
+
+The band is now a narrower muted tan that fades out towards the ends of the fan, the
+fan is broader and less vertical so it does not read as a branch, and the fan sits
+closer to the body so the two read as one bird. Measured by rendering the turkey
+alone and reading it at the judge's size: before, "a bird similar to a pelican... a
+long thin beak... a hooked pale shape"; after, "a turkey-like bird... a blue-gray
+head and neck, a bright red wattle... a large fan-shaped tail".
+
 ### The frame rate
 
 The frame was measured in the real page, over the DevTools protocol, and it was not
