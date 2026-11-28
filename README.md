@@ -95,6 +95,15 @@ mkdir -p out
 MAKEFUN_OUTPUT_DIR=out node main.ts
 ```
 
+### The best score
+
+The best score is kept in `localStorage` and shown on the title card, so a run you can
+beat once is a run you come back for. Every read and write is guarded: a browser that
+refuses the store or runs out of room in it does not stop the game.
+
+Checked in the real page, over the DevTools protocol: a score written to the store is
+still there after a reload, and the title card draws `BEST 4321` from it.
+
 ### The transcript bundle
 
 The competition asks for the sessions that built the entry, and `tools/build-transcripts.sh`
