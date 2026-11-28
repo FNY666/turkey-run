@@ -33,7 +33,7 @@ speed makes it. So what you do decides the chase.
 
 | you | the farmer | what it means |
 | --- | --- | --- |
-| run (`1.0`) | closes at `1.08`, then sprints at `1.12` | he is faster than you, and he is closing |
+| run (`1.0`) | closes at `1.12`, then sprints at `1.16` | he is faster than you, and he is closing |
 | dash (`1.72`) | still at `1.12` | the dash really does open the gap |
 | slide (`0.62`) | still at `1.12` | sliding really does lose ground |
 | hide (`0.5`) | walks at `0.5`, looking for you | the cover is a trade, not a free win |

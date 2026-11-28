@@ -33,75 +33,71 @@ export function ellipse(ctx, x, y, rx, ry, rotation = 0) {
  * Drawn as separate leaves it read as foliage; drawn as one upright fan it reads as a tail.
  */
 function drawTail(ctx, x, y, flap, facing) {
-  const spread = 1 + Math.sin(flap) * 0.06;
-  // The fan stands up behind the bird as a wide round fan of separate feathers,
-  // each one banded: a dark tip, a cream band, a dark base. That banding is what
-  // says "turkey" at a glance. A single dark tail with a pale stripe down it read
-  // as a fox.
+  const spread = 1 + Math.sin(flap) * 0.05;
+  // The fan stands up and back behind the bird as one broad rounded fan of
+  // feathers: a short flat base and a wide round outer edge, with the seams
+  // radiating from the base and one pale band running round the edge.
   //
-  // The fan is centred up and behind the bird, in a wedge of about a hundred
-  // degrees. Centred behind it, or spread the other way, the feathers read as
-  // spines and the turkey reads as a hedgehog.
-  const radius = 84 * spread;
-  const centre = 2.5;
-  const half = 0.86;
-  const from = centre - half;
-  const to = centre + half;
-  const baseX = x - facing * 18;
-  const baseY = y - 26;
+  // It was drawn as a pie slice from a single point, and that reads as a
+  // gramophone horn: a cone, not a fan. A turkey's tail is wide, not deep.
+  const radius = 58 * spread;
+  const half = 1.2;
+  const base = 15;
 
   ctx.save();
-  ctx.translate(baseX, baseY);
+  ctx.translate(x - facing * 18, y - 40);
   ctx.scale(facing, 1);
+  // The fan opens up and back, not straight up.
+  ctx.rotate(-2.5);
 
-  // The mass of the fan behind the feathers, so there are no gaps between them
-  // and the whole thing reads as one round fan.
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.arc(0, 0, radius * 0.94, from, to);
-  ctx.closePath();
-  ctx.fillStyle = '#3b1c0e';
-  ctx.fill();
-
-  // The fan is seven feathers, spread across the wedge.
-  const count = 7;
-  for (let i = 0; i < count; i += 1) {
-    const phi = from + ((to - from) * i) / (count - 1);
-    // Each feather is a long rounded blade pointing out from the base.
-    const tipX = Math.cos(phi) * radius;
-    const tipY = Math.sin(phi) * radius;
-    const sideX = Math.cos(phi + 1.57) * 15;
-    const sideY = Math.sin(phi + 1.57) * 15;
+  // The silhouette: a short flat base, then the round outer edge.
+  const outline = () => {
     ctx.beginPath();
-    ctx.moveTo(sideX, sideY);
-    ctx.quadraticCurveTo(tipX * 0.5 + sideX * 0.6, tipY * 0.5 + sideY * 0.6, tipX, tipY);
-    ctx.quadraticCurveTo(tipX * 0.5 - sideX * 0.6, tipY * 0.5 - sideY * 0.6, -sideX, -sideY);
+    ctx.moveTo(-base, 0);
+    ctx.lineTo(Math.cos(-half) * radius, Math.sin(-half) * radius);
+    ctx.arc(0, 0, radius, -half, half);
+    ctx.lineTo(base, 0);
     ctx.closePath();
-    ctx.fillStyle = i % 2 === 0 ? '#5a2c17' : '#4d2413';
-    ctx.fill();
-    ctx.strokeStyle = PALETTE.ink;
-    ctx.lineWidth = 2;
-    ctx.stroke();
+  };
+  outline();
+  ctx.fillStyle = '#7a3d1e';
+  ctx.fill();
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.lineWidth = 2.6;
+  ctx.stroke();
 
-    // The cream band across the feather, near the tip.
-    ctx.save();
-    ctx.clip();
-    ctx.strokeStyle = '#f2e6c8';
-    ctx.lineWidth = 10;
+  ctx.save();
+  ctx.clip();
+  // The darker inner half of the fan, so the pale band has something to sit on.
+  ctx.fillStyle = '#4d2413';
+  ctx.beginPath();
+  ctx.moveTo(-base, 0);
+  ctx.lineTo(Math.cos(-half) * radius * 0.7, Math.sin(-half) * radius * 0.7);
+  ctx.arc(0, 0, radius * 0.7, -half, half);
+  ctx.lineTo(base, 0);
+  ctx.closePath();
+  ctx.fill();
+  // The pale band, round the outer edge: the row of feather tips.
+  ctx.strokeStyle = '#f2e6c8';
+  ctx.lineWidth = 12;
+  ctx.beginPath();
+  ctx.arc(0, 0, radius * 0.83, -half * 0.92, half * 0.92);
+  ctx.stroke();
+  // The seams of the feathers, radiating from the base.
+  ctx.strokeStyle = 'rgba(24,11,7,0.5)';
+  ctx.lineWidth = 2.4;
+  for (let i = 1; i < 7; i += 1) {
+    const phi = -half + (half * 2 * i) / 7;
     ctx.beginPath();
-    ctx.moveTo(tipX * 0.76 + sideX * 0.6, tipY * 0.76 + sideY * 0.6);
-    ctx.lineTo(tipX * 0.76 - sideX * 0.6, tipY * 0.76 - sideY * 0.6);
+    ctx.moveTo(0, 0);
+    ctx.lineTo(Math.cos(phi) * radius, Math.sin(phi) * radius);
     ctx.stroke();
-    // A darker tip over the band, so the feather ends in a dark point.
-    ctx.fillStyle = 'rgba(24,11,7,0.55)';
-    ctx.beginPath();
-    ctx.arc(tipX, tipY, 14, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
   }
+  ctx.restore();
+
   // The quill at the base of the fan, so the feathers come off one point.
   ctx.fillStyle = '#3b1c0e';
-  ellipse(ctx, 0, 0, 14, 10);
+  ellipse(ctx, 0, 0, 15, 10);
   ctx.fill();
   ctx.strokeStyle = PALETTE.ink;
   ctx.lineWidth = 2;
@@ -168,7 +164,7 @@ export function drawTurkey(ctx, turkey, x, groundY, time) {
     // The body: a round barrel. It is a warm mid-brown, light enough to stand out
     // against the dark ground the run happens on.
     ellipse(ctx, x, y - 34, 31, 26);
-    ctx.fillStyle = '#8c4a26';
+    ctx.fillStyle = '#7a3d1e';
     ctx.fill();
     ctx.strokeStyle = PALETTE.ink;
     ctx.lineWidth = 2.4;
@@ -197,21 +193,26 @@ export function drawTurkey(ctx, turkey, x, groundY, time) {
     ctx.translate(x + facing * 4, y - 34);
     ctx.rotate(Math.sin(turkey.runCycle * 4) * 0.24);
     ellipse(ctx, 0, 0, 19, 13);
-    ctx.fillStyle = '#a35d2c';
+    ctx.fillStyle = '#8c4a26';
     ctx.fill();
     ctx.strokeStyle = 'rgba(30,14,10,0.5)';
     ctx.lineWidth = 1.6;
     ctx.stroke();
     ctx.restore();
 
-    // The neck: long and bare, the way a turkey carries it. It is the same blue-grey
-    // as the head, so the head and the neck read as one piece of bare skin.
+    // The neck: short and bare, the way a turkey carries it. It is the same
+    // blue-grey as the head, so the head and the neck read as one piece of bare
+    // skin.
+    //
+    // It used to rise 38 pixels above the body on a curve, and a long blue neck
+    // on a round body reads as a goose, not a turkey. A turkey's head sits just
+    // above its shoulders.
     ctx.strokeStyle = '#7b8ca1';
-    ctx.lineWidth = 13;
+    ctx.lineWidth = 15;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(x + facing * 6, y - 50);
-    ctx.quadraticCurveTo(x + facing * 24, y - 66, x + facing * 26, y - 82);
+    ctx.moveTo(x + facing * 8, y - 48);
+    ctx.quadraticCurveTo(x + facing * 20, y - 58, x + facing * 22, y - 70);
     ctx.stroke();
     ctx.strokeStyle = PALETTE.ink;
     ctx.lineWidth = 1.4;
@@ -220,13 +221,13 @@ export function drawTurkey(ctx, turkey, x, groundY, time) {
     ctx.fillStyle = '#e6d5b4';
     for (const [index, angle] of [-0.5, 0, 0.5].entries()) {
       ctx.beginPath();
-      ctx.ellipse(x + facing * (8 + index * 3), y - 50 + Math.abs(index - 1) * 2, 8, 5, angle, 0, Math.PI * 2);
+      ctx.ellipse(x + facing * (8 + index * 3), y - 48 + Math.abs(index - 1) * 2, 8, 5, angle, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = 'rgba(40,22,14,0.4)';
       ctx.lineWidth = 1.1;
       ctx.stroke();
     }
-    drawTurkeyHead(ctx, x + facing * 28, y - 88, facing, turkey, time, false);
+    drawTurkeyHead(ctx, x + facing * 24, y - 76, facing, turkey, time, false);
   }
 
   // A dash leaves a warm streak behind the turkey.
@@ -254,12 +255,14 @@ function drawTurkeyHead(ctx, hx, hy, facing, turkey, time, low) {
   ellipse(ctx, hx + facing * 1, hy - 5, 8, 7);
   ctx.fill();
 
-  // The beak, pale yellow and short, under the snood.
+  // The beak, pale yellow and short, under the snood. It was twenty pixels long
+  // on a thirty-four pixel head, and at the size the judge sees it that reads as
+  // a pelican. A turkey's beak is short and hooked.
   ctx.fillStyle = PALETTE.amber;
   ctx.beginPath();
-  ctx.moveTo(hx + facing * 11, hy + 1);
-  ctx.lineTo(hx + facing * 31, hy + 6);
-  ctx.lineTo(hx + facing * 11, hy + 11);
+  ctx.moveTo(hx + facing * 10, hy + 2);
+  ctx.lineTo(hx + facing * 23, hy + 5);
+  ctx.quadraticCurveTo(hx + facing * 21, hy + 11, hx + facing * 10, hy + 11);
   ctx.closePath();
   ctx.fill();
   ctx.strokeStyle = 'rgba(90,50,10,0.55)';

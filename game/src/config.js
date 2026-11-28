@@ -40,7 +40,7 @@ export const TURKEY = {
  * the gap is whatever the difference in speed makes it, so the turkey's choices
  * are what decide the chase:
  *
- *   the turkey runs at 1.0   the farmer closes at 1.08 and then sprints at 1.12
+ *   the turkey runs at 1.0   the farmer closes at 1.12 and then sprints at 1.16
  *   the turkey dashes at 1.72  so a dash really does open the gap
  *   the turkey slides at 0.62  so sliding really does lose ground
  *   the turkey hides at 0.5    and the farmer, looking for it, walks at 0.5
@@ -65,9 +65,9 @@ export const CHASE = {
   // closeSpeedFactor used to be 1.0, the same as the turkey's run: the gap never
   // changed, the farmer never started the chase, and he could never catch the
   // turkey at all. Measured, zero grabs in sixty runs.
-  sprintSpeedFactor: 1.12,
+  sprintSpeedFactor: 1.16,
   searchSpeedFactor: 0.5,
-  closeSpeedFactor: 1.08,
+  closeSpeedFactor: 1.12,
   // How far he can see. In the cornfield and on the kitchen road the stalks and
   // the dark hide the turkey unless he is right on top of it.
   spotRange: 330,

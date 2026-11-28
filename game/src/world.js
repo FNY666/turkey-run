@@ -390,8 +390,12 @@ export class Run {
     if (this.turkey.hiding) return false;
     if (gap < 90) return true;
     // In the cornfield the stalks hide the turkey unless the farmer is right on top of it.
-    if (this.stage === 1 && gap > 190) return false;
-    if (this.stage === 2 && gap > 150) return false;
+    // The cornfield and the kitchen road are dark and the stalks are tall, so he
+    // loses sight of the turkey further away. The distances were 190 and 150, and
+    // on the kitchen road the farmer had the turkey in sight for only 13.6% of the
+    // time: the last stage, the hardest one, was the stage where the chase stopped.
+    if (this.stage === 1 && gap > 230) return false;
+    if (this.stage === 2 && gap > 210) return false;
     return true;
   }
 

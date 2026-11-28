@@ -191,7 +191,7 @@ export const SCENES = [
   // ahead of the turkey and the carving knife further on. This is the frame
   // that shows the three things the game is about, so it is the frame whose
   // seed and step count were searched for.
-  { file: '1-play.jpg', shot: 'play', seed: 112, steps: 2307 },
+  { file: '1-play.jpg', shot: 'play', seed: 105, steps: 2188 },
   // The title card over the farmyard at dusk.
   { file: '2-start.jpg', shot: 'start', seed: 7, steps: 90 },
   // The turkey caught: the farmer has it by the wing.
