@@ -218,16 +218,16 @@ export class Run {
     if (turkey.dashing) {
       turkey.dashTimer -= dt;
       if (turkey.dashTimer <= 0) turkey.dashing = false;
-      if (Math.random() < dt * 60) {
-        this.spawnParticle(390 + Math.random() * 30, 520 - Math.random() * 40, -180 - Math.random() * 200, -40, 0.45, '#f6e3c2', 4, 240);
+      if (this.random() < dt * 60) {
+        this.spawnParticle(390 + this.random() * 30, 520 - this.random() * 40, -180 - this.random() * 200, -40, 0.45, '#f6e3c2', 4, 240);
       }
     }
 
     if (turkey.sliding) {
       turkey.slideTimer -= dt;
       if (turkey.slideTimer <= 0) turkey.sliding = false;
-      if (Math.random() < dt * 40) {
-        this.spawnParticle(400 + Math.random() * 50, 540 - Math.random() * 10, 120 + Math.random() * 160, -30, 0.4, '#d8ae5c', 3, 500);
+      if (this.random() < dt * 40) {
+        this.spawnParticle(400 + this.random() * 50, 540 - this.random() * 10, 120 + this.random() * 160, -30, 0.4, '#d8ae5c', 3, 500);
       }
     }
 
@@ -236,7 +236,7 @@ export class Run {
       turkey.onGround = false;
       this.emit(EVENT.JUMP);
       for (let i = 0; i < 6; i += 1) {
-        this.spawnParticle(400 + Math.random() * 40, 545, -90 + Math.random() * 180, -60 - Math.random() * 90, 0.4, '#c96a2b', 4, 700);
+        this.spawnParticle(400 + this.random() * 40, 545, -90 + this.random() * 180, -60 - this.random() * 90, 0.4, '#c96a2b', 4, 700);
       }
     }
     if (input.slide && turkey.onGround && !turkey.sliding) {
@@ -261,7 +261,7 @@ export class Run {
         turkey.onGround = true;
         this.emit(EVENT.LAND);
         for (let i = 0; i < 8; i += 1) {
-          this.spawnParticle(400 + Math.random() * 50, 545, -140 + Math.random() * 280, -80 - Math.random() * 60, 0.45, '#4a2c22', 4, 800);
+          this.spawnParticle(400 + this.random() * 50, 545, -140 + this.random() * 280, -80 - this.random() * 60, 0.45, '#4a2c22', 4, 800);
         }
       }
     }
@@ -360,7 +360,7 @@ export class Run {
       this.emit(EVENT.HIT, { hazard: 'farmer', grabbed: true });
       this.spawnPopup(420, 300, 'GRABBED!', '#e2622c');
       for (let i = 0; i < 18; i += 1) {
-        this.spawnParticle(400 + Math.random() * 60, 490 - Math.random() * 90, -300 + Math.random() * 600, -340 + Math.random() * 280, 0.8, '#f6e3c2', 6, 700);
+        this.spawnParticle(400 + this.random() * 60, 490 - this.random() * 90, -300 + this.random() * 600, -340 + this.random() * 280, 0.8, '#f6e3c2', 6, 700);
       }
     }
 
@@ -459,10 +459,10 @@ export class Run {
     this.emit(EVENT.HIT, { hazard: hazard.kind });
     this.spawnPopup(420, 300, this.lives > 0 ? 'OUCH!' : 'CAUGHT!', '#e2622c');
     for (let i = 0; i < 16; i += 1) {
-      this.spawnParticle(400 + Math.random() * 60, 500 - Math.random() * 70, -260 + Math.random() * 520, -320 + Math.random() * 260, 0.7, '#8a4a22', 5, 900);
+      this.spawnParticle(400 + this.random() * 60, 500 - this.random() * 70, -260 + this.random() * 520, -320 + this.random() * 260, 0.7, '#8a4a22', 5, 900);
     }
     for (let i = 0; i < 5; i += 1) {
-      this.spawnParticle(380 + Math.random() * 50, 480 - Math.random() * 80, -120 + Math.random() * 240, -220, 1.2, '#e8d6b0', 6, 220);
+      this.spawnParticle(380 + this.random() * 50, 480 - this.random() * 80, -120 + this.random() * 240, -220, 1.2, '#e8d6b0', 6, 220);
     }
   }
 

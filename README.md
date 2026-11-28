@@ -104,6 +104,32 @@ refuses the store or runs out of room in it does not stop the game.
 Checked in the real page, over the DevTools protocol: a score written to the store is
 still there after a reload, and the title card draws `BEST 4321` from it.
 
+### The screenshots are the same picture every time
+
+The run is generated from one seed, so the same seed always plays the same run. It did
+not, quite: the dust the turkey kicks up and the sparks of a hit were drawn with
+`Math.random()`, and the screen's clock ran on the wall clock, so three requests for
+the same scene gave three different pictures. The particles are now drawn from the
+run's own seeded generator, the screen shake is too, and a staged scene is drawn at a
+fixed moment rather than whenever the page happened to be captured.
+
+Measured on 2026-11-28: the same scene requested three times now differs by zero
+pixels each time, on all four of the shipped scenes.
+
+### The frame rate
+
+The frame was measured in the real page, over the DevTools protocol, and it was not
+good: 31 frames a second at 1280x720, while an empty page on the same browser ran at
+60. The cause was not the game's own code, which the profiler put at well under one
+per cent of the frame, but the amount of screen the browser had to shade: the frame
+time was exactly proportional to the pixel count, and the sky and the vignette were
+two full-screen gradients shaded afresh on every frame.
+
+Both are now drawn once into an offscreen canvas and blitted afterwards, which is the
+same picture for a fraction of the work. Measured in the same page and the same
+way, the frame rate at 1280x720 went from **31 frames a second to 57**, and at
+960x540 from 43 to 59.
+
 ### The transcript bundle
 
 The competition asks for the sessions that built the entry, and `tools/build-transcripts.sh`

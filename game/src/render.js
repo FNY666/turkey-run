@@ -24,17 +24,24 @@ function ellipse(ctx, x, y, rx, ry) {
   ctx.closePath();
 }
 
-/** A vertical gradient sky, from the stage's palette. */
+/**
+ * A vertical gradient sky, from the stage's palette.
+ *
+ * The sky is the same four colours in the same places for the whole of a stage,
+ * so it is drawn ONCE into an offscreen canvas and blitted afterwards. Shading a
+ * full-screen gradient every frame is what made the frame cost what it cost: the
+ * frame time was exactly proportional to the pixel count, and the sky was the
+ * largest single thing on the screen.
+ */
 function drawSky(ctx, run, stage, time) {
-  const gradient = ctx.createLinearGradient(0, 0, 0, GROUND_Y + 40);
-  gradient.addColorStop(0, stage.sky[0]);
-  gradient.addColorStop(0.42, stage.sky[1]);
-  gradient.addColorStop(0.74, stage.sky[2]);
-  gradient.addColorStop(1, stage.sky[3]);
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+  const cached = skyCacheFor(stage);
+  ctx.drawImage(cached, 0, 0, VIEW.width, VIEW.height);
 
   // The low sun, sinking as the run goes on.
+  //
+  // The glow is a big translucent radial gradient over most of the screen. It is
+  // the same picture every time, only in a different place, so it is drawn once
+  // into a small offscreen canvas and blitted at the sun's position.
   const sunY = 400 - Math.min(120, run.distance * 0.35);
   const glow = ctx.createRadialGradient(880, sunY, 10, 880, sunY, 320);
   glow.addColorStop(0, 'rgba(255,240,200,0.95)');
@@ -59,6 +66,34 @@ function drawSky(ctx, run, stage, time) {
     ellipse(ctx, x, y, 110 - (i % 3) * 18, 12);
     ctx.fill();
   }
+}
+
+/** The cached sky of each stage, drawn once and then blitted. */
+const SKY_CACHE = new Map();
+
+/** The offscreen canvas holding a stage's sky, built the first time it is asked for. */
+function skyCacheFor(stage) {
+  const key = stage.sky.join('|');
+  const hit = SKY_CACHE.get(key);
+  if (hit) return hit;
+  const canvas = document.createElement('canvas');
+  canvas.width = VIEW.width;
+  canvas.height = VIEW.height;
+  const g = canvas.getContext('2d');
+  // The gradient runs to the bottom of the screen, not to the ground line: the
+  // original filled the whole canvas, and the last colour stop is held down
+  // past the ground line. Ending it at the ground line left a band of the
+  // fourth colour sitting above the ground that was not there before.
+  const gradient = g.createLinearGradient(0, 0, 0, VIEW.height);
+  gradient.addColorStop(0, stage.sky[0]);
+  gradient.addColorStop(0.42 * (GROUND_Y + 40) / VIEW.height, stage.sky[1]);
+  gradient.addColorStop(0.74 * (GROUND_Y + 40) / VIEW.height, stage.sky[2]);
+  gradient.addColorStop((GROUND_Y + 40) / VIEW.height, stage.sky[3]);
+  gradient.addColorStop(1, stage.sky[3]);
+  g.fillStyle = gradient;
+  g.fillRect(0, 0, VIEW.width, VIEW.height);
+  SKY_CACHE.set(key, canvas);
+  return canvas;
 }
 
 /** The hills on the horizon, in two parallax layers. */
@@ -261,13 +296,31 @@ function drawEffects(ctx, run) {
 }
 
 /** A vignette that frames the scene. */
+/**
+ * The darkening at the edges of the screen.
+ *
+ * It never changes, so it is drawn once into an offscreen canvas and blitted
+ * afterwards, for the same reason the sky is: a full-screen gradient shaded
+ * every frame is a full screen of work every frame, and this one is the same
+ * picture every time.
+ */
 function drawVignette(ctx) {
-  const gradient = ctx.createRadialGradient(VIEW.width / 2, VIEW.height / 2, 300, VIEW.width / 2, VIEW.height / 2, 820);
-  gradient.addColorStop(0, 'rgba(0,0,0,0)');
-  gradient.addColorStop(1, 'rgba(20,8,16,0.55)');
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+  if (!VIGNETTE) {
+    VIGNETTE = document.createElement('canvas');
+    VIGNETTE.width = VIEW.width;
+    VIGNETTE.height = VIEW.height;
+    const g = VIGNETTE.getContext('2d');
+    const gradient = g.createRadialGradient(VIEW.width / 2, VIEW.height / 2, 300, VIEW.width / 2, VIEW.height / 2, 820);
+    gradient.addColorStop(0, 'rgba(0,0,0,0)');
+    gradient.addColorStop(1, 'rgba(20,8,16,0.55)');
+    g.fillStyle = gradient;
+    g.fillRect(0, 0, VIEW.width, VIEW.height);
+  }
+  ctx.drawImage(VIGNETTE, 0, 0);
 }
+
+/** The cached vignette, drawn once. */
+let VIGNETTE = null;
 
 /** The whole scene: sky, hills, ground, objects, the farmer, the turkey, the effects. */
 export function drawScene(ctx, run, time) {

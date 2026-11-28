@@ -12,6 +12,15 @@ import { chaseInput } from './shots.js';
 /** Where the best score is kept between visits. */
 const BEST_KEY = 'dusk-run.best';
 
+/**
+ * The clock a staged scene is drawn at.
+ *
+ * The scene is a fixed picture, so it is drawn at a fixed moment: the clouds
+ * drift on the time and the sun sinks on the distance, and a screenshot that
+ * changed with the wall clock was not the same picture every time.
+ */
+const SHOT_CLOCK = 12.5;
+
 /** The states the game is in. */
 export const SCREEN = {
   TITLE: 'title',
@@ -103,7 +112,11 @@ export class Game {
     let dt = (now - this.last) / 1000;
     this.last = now;
     if (dt > 0.25) dt = 0.25;
-    this.time += dt;
+    // A staged scene is a fixed picture, so its clock does not run: the clouds
+    // drift on the time and the sun sinks on the distance, and a screenshot
+    // that changed with the clock was not the same picture every time.
+    if (!this.shotMode) this.time += dt;
+    else if (this.time === 0) this.time = SHOT_CLOCK;
 
     if (this.screen === SCREEN.PLAY && !this.shotMode) {
       this.updatePlay(dt);
@@ -225,7 +238,9 @@ export class Game {
     ctx.save();
     if (this.run.shake > 0) {
       const amount = this.run.shake * 9;
-      ctx.translate((Math.random() - 0.5) * amount, (Math.random() - 0.5) * amount);
+      // The shake is seeded too: an unseeded shake makes the picture depend on
+      // the clock, and a screenshot has to be the same picture every time.
+      ctx.translate((this.run.random() - 0.5) * amount, (this.run.random() - 0.5) * amount);
     }
     if (this.screen === SCREEN.TITLE) {
       drawTitle(ctx, this.run, this.time, this.best);
