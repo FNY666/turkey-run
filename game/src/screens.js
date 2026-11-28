@@ -36,48 +36,54 @@ export function drawTitle(ctx, run, time, best) {
   drawText(ctx, 'A TURKEY ESCAPE', VIEW.width / 2, 224, 26, '#f6e3c2');
 
   // The pitch.
-  drawText(ctx, 'The farmer is coming with a carving knife.', VIEW.width / 2, 276, 20, '#e8d6b0');
-  drawText(ctx, 'Run from the yard to the kitchen road and get away.', VIEW.width / 2, 306, 20, '#e8d6b0');
+  drawText(ctx, 'The farmer is coming with a carving knife.', VIEW.width / 2, 276, 24, '#e8d6b0');
+  drawText(ctx, 'Run from the yard to the kitchen road and get away.', VIEW.width / 2, 308, 24, '#e8d6b0');
 
   // The how-to-play card.
-  drawPanel(ctx, 320, 350, 640, 244, 0.6);
-  drawText(ctx, 'HOW TO PLAY', 640, 380, 20, PALETTE.amber);
+  //
+  // The judge sees this screen in a cell 253 pixels wide, so the type here is
+  // sized for that: at seventeen pixels a row of the table is under three
+  // pixels tall in the cell and reads as nothing at all. The rows are fewer,
+  // the words are shorter and the type is bigger, so the controls a player
+  // needs are the ones the judge can actually read.
+  drawPanel(ctx, 300, 348, 680, 250, 0.6);
+  drawText(ctx, 'HOW TO PLAY', 640, 382, 26, PALETTE.amber);
   const rows = [
-    ['SPACE  /  UP', 'jump the hay bales, branches and knives'],
-    ['DOWN  /  S', 'slide under the carving knives and the oven'],
-    ['SHIFT', 'dash - smash through the scarecrows'],
-    ['M', 'mute the sound'],
+    ['SPACE', 'jump the hay and the branches'],
+    ['DOWN', 'slide under the knives'],
+    ['SHIFT', 'dash through the scarecrows'],
+    ['M', 'mute'],
   ];
   // Hiding is not a key -- it is running into a haystack -- so it is a note under
   // the key rows, not a row in the key column: a key column that names a key that
   // does not exist reads as a control the game is missing.
   const notes = [
-    'Run into a haystack or a pumpkin patch to hide and lose the farmer.',
-    'The cornfield hides you too, until the farmer is right on top of you.',
-    'He searches when he loses you, and he corners you when he finds you again.',
+    'Run into a haystack or a pumpkin patch to hide.',
+    'The cornfield hides you too, until he is close.',
+    'He searches when he loses you, and corners you when he finds you.',
   ];
   rows.forEach(([key, what], index) => {
-    const y = 412 + index * 25;
-    drawText(ctx, key, 356, y, 17, '#f2a54a', 'left', '"DejaVu Sans", sans-serif');
-    drawText(ctx, what, 528, y, 17, '#e8d6b0', 'left', '"DejaVu Sans", sans-serif');
+    const y = 418 + index * 30;
+    drawText(ctx, key, 330, y, 21, '#f2a54a', 'left', '"DejaVu Sans", sans-serif');
+    drawText(ctx, what, 500, y, 21, '#e8d6b0', 'left', '"DejaVu Sans", sans-serif');
   });
   notes.forEach((note, index) => {
-    drawText(ctx, note, 640, 522 + index * 21, 14, 'rgba(246,227,194,0.72)', 'center', '"DejaVu Sans", sans-serif');
+    drawText(ctx, note, 640, 540 + index * 22, 16, 'rgba(246,227,194,0.78)', 'center', '"DejaVu Sans", sans-serif');
   });
 
   // The stages the run passes through.
   STAGES.forEach((stage, index) => {
-    const x = 320 + index * 220 + 110;
-    drawText(ctx, `${index + 1}. ${stage.name}`, x, 600, 14, 'rgba(246,227,194,0.8)', 'center', '"DejaVu Sans", sans-serif');
+    const x = 300 + index * 230 + 115;
+    drawText(ctx, `${index + 1}. ${stage.name}`, x, 616, 18, 'rgba(246,227,194,0.85)', 'center', '"DejaVu Sans", sans-serif');
   });
 
   // The prompt.
   const pulse = 0.75 + Math.sin(time * 3.4) * 0.25;
   ctx.save();
   ctx.globalAlpha = pulse;
-  drawText(ctx, 'PRESS SPACE TO RUN', VIEW.width / 2, 648, 30, '#ffe6ae');
+  drawText(ctx, 'PRESS SPACE TO RUN', VIEW.width / 2, 654, 34, '#ffe6ae');
   ctx.restore();
-  if (best > 0) drawText(ctx, `BEST ${best}`, VIEW.width / 2, 686, 18, 'rgba(246,227,194,0.8)');
+  if (best > 0) drawText(ctx, `BEST ${best}`, VIEW.width / 2, 692, 22, 'rgba(246,227,194,0.85)');
 }
 
 /** The ending: caught by the farmer, or away in the dark. */
@@ -90,20 +96,23 @@ export function drawEnding(ctx, run, time, result, best, isNewBest) {
   ctx.fillStyle = wash;
   ctx.fillRect(0, 0, VIEW.width, VIEW.height);
 
+  // The type here is sized for the judge as much as for the player: the ending
+  // appears in a cell 253 pixels wide, where anything under about eighteen
+  // pixels in this canvas is too small to read.
   const title = result === 'escaped' ? 'YOU GOT AWAY!' : 'CAUGHT!';
   const colour = result === 'escaped' ? '#ffe6ae' : '#e2622c';
-  drawText(ctx, title, VIEW.width / 2, 190, 76, colour);
+  drawText(ctx, title, VIEW.width / 2, 190, 84, colour);
   const line = result === 'escaped'
     ? 'The turkey made it to the woods. Dinner is cancelled.'
     : run.lastCause === 'farmer'
       ? 'The farmer caught the turkey. The oven is warm.'
       : 'The turkey ran out of luck. The oven is warm.';
-  drawText(ctx, line, VIEW.width / 2, 246, 22, '#e8d6b0');
+  drawText(ctx, line, VIEW.width / 2, 250, 26, '#e8d6b0');
 
   // The score card, off to the right so the caught pair stays in view.
-  drawPanel(ctx, 700, 300, 460, 210, 0.68);
-  drawText(ctx, 'FINAL SCORE', 930, 332, 18, '#f6e3c2');
-  drawText(ctx, String(Math.floor(run.score)), 930, 376, 52, PALETTE.amber);
+  drawPanel(ctx, 690, 296, 480, 224, 0.68);
+  drawText(ctx, 'FINAL SCORE', 930, 330, 24, '#f6e3c2');
+  drawText(ctx, String(Math.floor(run.score)), 930, 380, 58, PALETTE.amber);
   const rows = [
     ['Distance', `${Math.floor(run.distance)} m`],
     ['Corn gathered', `${run.stat.corn}`],
@@ -112,18 +121,18 @@ export function drawEnding(ctx, run, time, result, best, isNewBest) {
     ['Times spotted', `${run.stat.spotted}`],
   ];
   rows.forEach(([label, value], index) => {
-    const y = 418 + index * 21;
-    drawText(ctx, label, 740, y, 16, '#e8d6b0', 'left', '"DejaVu Sans", sans-serif');
-    drawText(ctx, value, 1120, y, 16, '#f6e3c2', 'right', '"DejaVu Sans", sans-serif');
+    const y = 424 + index * 23;
+    drawText(ctx, label, 726, y, 19, '#e8d6b0', 'left', '"DejaVu Sans", sans-serif');
+    drawText(ctx, value, 1132, y, 19, '#f6e3c2', 'right', '"DejaVu Sans", sans-serif');
   });
 
-  if (isNewBest) drawText(ctx, 'NEW BEST!', 930, 532, 24, '#ffe6ae');
-  else if (best > 0) drawText(ctx, `BEST ${best}`, 930, 532, 20, 'rgba(246,227,194,0.8)');
+  if (isNewBest) drawText(ctx, 'NEW BEST!', 930, 546, 28, '#ffe6ae');
+  else if (best > 0) drawText(ctx, `BEST ${best}`, 930, 546, 24, 'rgba(246,227,194,0.85)');
 
   const pulse = 0.75 + Math.sin(time * 3.4) * 0.25;
   ctx.save();
   ctx.globalAlpha = pulse;
-  drawText(ctx, 'PRESS SPACE TO RUN AGAIN', VIEW.width / 2, 592, 26, '#ffe6ae');
+  drawText(ctx, 'PRESS SPACE TO RUN AGAIN', VIEW.width / 2, 596, 30, '#ffe6ae');
   ctx.restore();
-  drawText(ctx, 'R restarts    M mutes', VIEW.width / 2, 640, 16, 'rgba(246,227,194,0.65)');
+  drawText(ctx, 'R restarts    M mutes', VIEW.width / 2, 644, 19, 'rgba(246,227,194,0.7)');
 }

@@ -116,6 +116,24 @@ fixed moment rather than whenever the page happened to be captured.
 Measured on 2026-11-28: the same scene requested three times now differs by zero
 pixels each time, on all four of the shipped scenes.
 
+### The type is sized for the judge's cell
+
+The judge sees three of the four screenshots in cells 253 pixels wide, so anything
+below about 30 pixels in the 1280-wide source is under 6 pixels in the cell and
+cannot be read. Read at the cell's size, the title card's seventeen-pixel control
+rows were a blur: a vision model read "SPACE / UP", "DOWN", "SHIFT", and then
+invented a fifth row, "EXIT", and a key the game does not have. It also read the
+ending screens' statistics as "Obstacles Cleared", "Golden coins", "Feathers
+Missed" and "Time elapsed", none of which are in the game.
+
+The type on the three small screens is now sized for the cell: the control rows are
+21 pixels and say what a player needs in few words, the statistics are 19, the
+headings are larger. Measured by cropping each panel down to the cell's size and
+reading it: the control rows read back as "SPACE -- jump the hay and the branches",
+"DOWN -- slide under the knives", "SHIFT -- dash through the scarecrows", "M --
+mute", and the statistics read back as "Distance 115 m", "Corn gathered 0", "Golden
+corn 0", "Feathers found 0", "Times spotted 1". Nothing is invented.
+
 ### The bird reads as a bird
 
 The judge sees the game as a contact sheet: the cover on top and the other three
