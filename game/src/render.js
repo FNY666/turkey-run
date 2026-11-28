@@ -165,12 +165,13 @@ function drawWorldObjects(ctx, run, time) {
 }
 
 /** The farmer behind the turkey. */
-function drawFarmerLayer(ctx, run, time) {
+function drawFarmerLayer(ctx, run, time, front = false) {
   const x = screenX(run, run.farmer.worldX);
   if (x < -200 || x > VIEW.width + 200) return;
   drawFarmer(ctx, run.farmer, x, GROUND_Y + 6, time);
 
   // When he has his eye on the turkey, a mark shows over his head: the warning.
+  if (front) return;
   if (run.alert > 0.3) {
     const bob = Math.sin(time * 7) * 4;
     const markX = x;
@@ -276,8 +277,13 @@ export function drawScene(ctx, run, time) {
   drawGround(ctx, run, stage);
   drawCornfield(ctx, run, time);
   drawWorldObjects(ctx, run, time);
-  drawFarmerLayer(ctx, run, time);
+  // When the farmer has hold of the turkey he is drawn in front of it, so the pair
+  // reads as one thing: a man with a bird in his hands, and not a bird in front
+  // of a man.
+  const holding = run.over && run.result === 'caught' && run.lastCause === 'farmer';
+  if (!holding) drawFarmerLayer(ctx, run, time);
   drawTurkeyLayer(ctx, run, time);
+  if (holding) drawFarmerLayer(ctx, run, time, true);
   drawEffects(ctx, run);
   drawVignette(ctx);
 }
@@ -349,8 +355,12 @@ export function drawHud(ctx, run, time, muted) {
   const meterY = 128;
   const meterW = 250;
   drawPanel(ctx, meterX - 2, meterY - 20, meterW + 4, 42, 0.5);
-  drawText(ctx, run.alert > 0.35 ? 'SPOTTED!' : 'THE FARMER', meterX + 10, meterY - 4, 14,
-    run.alert > 0.35 ? '#ff8a5c' : '#f6e3c2', 'left', '"DejaVu Sans", sans-serif');
+  // Three states, and the player has to read which one it is: he has seen the
+  // turkey, he is looking for it, or he is close and closing.
+  const searching = run.farmer.searching > 0.4 && run.alert <= 0.35;
+  const label = run.alert > 0.35 ? 'SPOTTED!' : searching ? 'HE IS LOOKING' : 'THE FARMER';
+  const colour = run.alert > 0.35 ? '#ff8a5c' : searching ? '#9fd48a' : '#f6e3c2';
+  drawText(ctx, label, meterX + 10, meterY - 4, 14, colour, 'left', '"DejaVu Sans", sans-serif');
   ctx.fillStyle = 'rgba(20,10,16,0.7)';
   ctx.fillRect(meterX, meterY + 6, meterW, 10);
   const gradient = ctx.createLinearGradient(meterX, 0, meterX + meterW, 0);
@@ -367,6 +377,18 @@ export function drawHud(ctx, run, time, muted) {
   const dashReady = run.turkey.dashCooldown === 0;
   drawText(ctx, dashReady ? 'DASH READY' : 'DASH', 640, 112, 13,
     dashReady ? '#f6e3c2' : 'rgba(246,227,194,0.45)', 'center', '"DejaVu Sans", sans-serif');
+
+  // The combo: the corn you gather in a row is worth more, and the player has to
+  // be told so. The combo was counted in the simulation and never drawn.
+  if (run.combo > 1) {
+    const pulse = 1 + Math.sin(time * 9) * 0.06;
+    ctx.save();
+    ctx.translate(640, 148);
+    ctx.scale(pulse, pulse);
+    drawText(ctx, `x${run.combo}`, 0, 0, 30, PALETTE.amber, 'center');
+    drawText(ctx, 'COMBO', 0, 22, 12, 'rgba(246,227,194,0.75)', 'center', '"DejaVu Sans", sans-serif');
+    ctx.restore();
+  }
 
   // The mute mark.
   if (muted) drawText(ctx, 'MUTED (M)', 1252, 140, 13, 'rgba(246,227,194,0.7)', 'right', '"DejaVu Sans", sans-serif');

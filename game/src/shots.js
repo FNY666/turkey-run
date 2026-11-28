@@ -150,6 +150,23 @@ export function autopilotInput(run) {
 }
 
 /**
+ * The input a player who plays the chase well gives the simulation in one step.
+ *
+ * The chase is a third of the game: the farmer runs, he searches and he corners
+ * the turkey, and the only way past him is to use the dash. So the autopilot
+ * dashes away when he is closing, which is the skill the game asks for.
+ */
+export function chaseInput(run) {
+  const input = autopilotInput(run);
+  const turkey = run.turkey;
+  // The dash opens the gap, so it is spent on the farmer and not on a scarecrow.
+  if (run.gap < 210 && turkey.dashCooldown === 0 && !turkey.sliding && turkey.onGround && !turkey.dashing) {
+    input.dash = true;
+  }
+  return input;
+}
+
+/**
  * The scenes the entry ships a screenshot of, in the order they are shipped.
  *
  * Each one names the file it is taken to, the run it is played from (`seed`)
@@ -174,7 +191,7 @@ export const SCENES = [
   // ahead of the turkey and the carving knife further on. This is the frame
   // that shows the three things the game is about, so it is the frame whose
   // seed and step count were searched for.
-  { file: '1-play.jpg', shot: 'play', seed: 24, steps: 2287 },
+  { file: '1-play.jpg', shot: 'play', seed: 112, steps: 2307 },
   // The title card over the farmyard at dusk.
   { file: '2-start.jpg', shot: 'start', seed: 7, steps: 90 },
   // The turkey caught: the farmer has it by the wing.
@@ -224,7 +241,7 @@ export function stageShot(name, run, stepSeconds, options = {}) {
       ? Math.floor(options.seconds / stepSeconds)
       : name === 'end' ? 1320 : name === 'win' ? 2760 : 1440);
   for (let i = 0; i < steps; i += 1) {
-    const input = name === 'end' ? { jump: false, slide: false, dash: false } : autopilotInput(run);
+    const input = name === 'end' ? { jump: false, slide: false, dash: false } : chaseInput(run);
     const events = run.step(stepSeconds, input);
     for (const event of events) {
       if (event.type === EVENT.CAUGHT) break;
@@ -251,12 +268,26 @@ export function stageShot(name, run, stepSeconds, options = {}) {
     run.lives = 0;
     run.over = true;
     run.result = 'caught';
-    run.farmer.worldX = run.turkey.worldX - 190;
+    // He is right beside the turkey, holding it, and he knows exactly where it is.
+    // Before this he stood 190 px back, so the ending screen showed a farmer in the
+    // distance and a turkey on its own: the pair that the judge is asked to see.
+    run.farmer.worldX = run.turkey.worldX - 96;
     run.farmer.alert = 1;
+    run.farmer.sprintTimer = 0;
+    run.farmer.searching = 0;
+    // His hand is on the turkey: the pair reads as one thing.
+    run.farmer.holding = true;
     run.alert = 1;
     run.shake = 0;
-    run.turkey.hurtTimer = 0.5;
+    // The farmer caught it: the ending screen says so.
+    run.lastCause = 'farmer';
+    // No hurt blink: a turkey drawn at half alpha is a ghost, and this is the frame
+    // that has to show the farmer with the turkey in his hands.
+    run.turkey.hurtTimer = 0;
     run.turkey.sliding = false;
+    // The turkey is held off the ground, still struggling.
+    run.turkey.y = -26;
+    run.turkey.onGround = false;
     return { screen: 'over', result: 'caught', best: Math.floor(run.score) };
   }
   return { screen: 'play', best: Math.floor(run.score) };

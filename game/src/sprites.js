@@ -33,63 +33,79 @@ export function ellipse(ctx, x, y, rx, ry, rotation = 0) {
  * Drawn as separate leaves it read as foliage; drawn as one upright fan it reads as a tail.
  */
 function drawTail(ctx, x, y, flap, facing) {
-  const spread = 1 + Math.sin(flap) * 0.05;
-  // The fan stands up behind the bird: from about 20 degrees above the back to about
-  // 70 degrees up, so its round edge shows above the body.
-  const from = -1.22;
-  const to = -0.18;
-  const radius = 74 * spread;
+  const spread = 1 + Math.sin(flap) * 0.06;
+  // The fan stands up behind the bird as a wide round fan of separate feathers,
+  // each one banded: a dark tip, a cream band, a dark base. That banding is what
+  // says "turkey" at a glance. A single dark tail with a pale stripe down it read
+  // as a fox.
+  //
+  // The fan is centred up and behind the bird, in a wedge of about a hundred
+  // degrees. Centred behind it, or spread the other way, the feathers read as
+  // spines and the turkey reads as a hedgehog.
+  const radius = 84 * spread;
+  const centre = 2.5;
+  const half = 0.86;
+  const from = centre - half;
+  const to = centre + half;
+  const baseX = x - facing * 18;
+  const baseY = y - 26;
 
   ctx.save();
-  ctx.translate(x - facing * 14, y - 34);
+  ctx.translate(baseX, baseY);
   ctx.scale(facing, 1);
 
-  // The fan, as one closed shape with a rounded outer edge.
+  // The mass of the fan behind the feathers, so there are no gaps between them
+  // and the whole thing reads as one round fan.
   ctx.beginPath();
-  ctx.moveTo(0, 6);
-  ctx.quadraticCurveTo(-radius * 0.5, -radius * 0.5, -radius * 0.72, -radius * 0.78);
-  ctx.quadraticCurveTo(-radius * 1.06, -radius * 0.6, -radius * 0.99, -radius * 0.3);
-  ctx.quadraticCurveTo(-radius * 0.92, -radius * 0.04, -radius * 0.6, 6);
-  ctx.quadraticCurveTo(-radius * 0.3, 14, 0, 14);
+  ctx.moveTo(0, 0);
+  ctx.arc(0, 0, radius * 0.94, from, to);
   ctx.closePath();
-  ctx.fillStyle = '#5a2c17';
+  ctx.fillStyle = '#3b1c0e';
+  ctx.fill();
+
+  // The fan is seven feathers, spread across the wedge.
+  const count = 7;
+  for (let i = 0; i < count; i += 1) {
+    const phi = from + ((to - from) * i) / (count - 1);
+    // Each feather is a long rounded blade pointing out from the base.
+    const tipX = Math.cos(phi) * radius;
+    const tipY = Math.sin(phi) * radius;
+    const sideX = Math.cos(phi + 1.57) * 15;
+    const sideY = Math.sin(phi + 1.57) * 15;
+    ctx.beginPath();
+    ctx.moveTo(sideX, sideY);
+    ctx.quadraticCurveTo(tipX * 0.5 + sideX * 0.6, tipY * 0.5 + sideY * 0.6, tipX, tipY);
+    ctx.quadraticCurveTo(tipX * 0.5 - sideX * 0.6, tipY * 0.5 - sideY * 0.6, -sideX, -sideY);
+    ctx.closePath();
+    ctx.fillStyle = i % 2 === 0 ? '#5a2c17' : '#4d2413';
+    ctx.fill();
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // The cream band across the feather, near the tip.
+    ctx.save();
+    ctx.clip();
+    ctx.strokeStyle = '#f2e6c8';
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.moveTo(tipX * 0.76 + sideX * 0.6, tipY * 0.76 + sideY * 0.6);
+    ctx.lineTo(tipX * 0.76 - sideX * 0.6, tipY * 0.76 - sideY * 0.6);
+    ctx.stroke();
+    // A darker tip over the band, so the feather ends in a dark point.
+    ctx.fillStyle = 'rgba(24,11,7,0.55)';
+    ctx.beginPath();
+    ctx.arc(tipX, tipY, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  // The quill at the base of the fan, so the feathers come off one point.
+  ctx.fillStyle = '#3b1c0e';
+  ellipse(ctx, 0, 0, 14, 10);
   ctx.fill();
   ctx.strokeStyle = PALETTE.ink;
-  ctx.lineWidth = 2.2;
+  ctx.lineWidth = 2;
   ctx.stroke();
-
-  // The bands of colour across the fan, clipped to its shape.
-  ctx.save();
-  ctx.clip();
-  ctx.fillStyle = '#8a4522';
-  ellipse(ctx, -radius * 0.46, -radius * 0.42, radius * 0.62, radius * 0.44, -0.5);
-  ctx.fill();
-  ctx.fillStyle = '#a05c2c';
-  ellipse(ctx, -radius * 0.58, -radius * 0.62, radius * 0.34, radius * 0.24, -0.5);
-  ctx.fill();
-  // The pale band along the outer edge, the row of tips.
-  ctx.strokeStyle = '#f2e6c8';
-  ctx.lineWidth = 11;
-  ctx.beginPath();
-  ctx.ellipse(-radius * 0.46, -radius * 0.42, radius * 0.62, radius * 0.44, -0.5, Math.PI * 0.86, Math.PI * 1.92);
-  ctx.stroke();
-  ctx.restore();
-
-  // The seams between the feathers, radiating from the base.
-  ctx.strokeStyle = 'rgba(24,11,7,0.4)';
-  ctx.lineWidth = 1.6;
-  for (let i = 1; i < 6; i += 1) {
-    const phi = from + ((to - from) * i) / 6;
-    ctx.beginPath();
-    ctx.moveTo(-6, 4);
-    ctx.quadraticCurveTo(
-      -radius * 0.55 * Math.cos(phi),
-      -radius * 0.55 * Math.sin(phi),
-      -radius * 0.84 * Math.cos(phi),
-      -radius * 0.84 * Math.sin(phi),
-    );
-    ctx.stroke();
-  }
   ctx.restore();
 }
 
@@ -298,6 +314,11 @@ export function drawFarmer(ctx, farmer, x, groundY, time) {
   const bob = Math.sin(farmer.runCycle * 2) * 2.5;
   const y = groundY + bob;
   const angry = farmer.alert > 0.4;
+  // When he has lost the turkey he looks around for it: his head turns from side to
+  // side and a question mark goes up over him. That is the third thing the farmer
+  // does -- he chases, he searches and he corners -- and it has to be visible.
+  const searching = farmer.searching > 0.4 && !angry;
+  const look = searching ? Math.sin(farmer.searching * 3.4) : 0;
 
   ctx.save();
   ctx.globalAlpha = 0.32;
@@ -360,10 +381,20 @@ export function drawFarmer(ctx, farmer, x, groundY, time) {
   ctx.lineWidth = 8;
   ctx.lineCap = 'round';
   const armSwing = Math.sin(farmer.runCycle * 4 + Math.PI) * 12;
-  ctx.beginPath();
-  ctx.moveTo(x - 18, y - 60);
-  ctx.lineTo(x - 24 + armSwing, y - 38);
-  ctx.stroke();
+  // When he has hold of the turkey his left arm reaches out and grips it, and the
+  // lantern is not in that hand any more: the pair reads as one thing.
+  const holding = farmer.holding === true;
+  if (holding) {
+    ctx.beginPath();
+    ctx.moveTo(x - 18, y - 60);
+    ctx.lineTo(x + 34, y - 52);
+    ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(x - 18, y - 60);
+    ctx.lineTo(x - 24 + armSwing, y - 38);
+    ctx.stroke();
+  }
 
   // The carving knife in his right hand. It is the reason he is chasing the turkey, so
   // it is drawn big and bright with a hard dark edge, held out in front of him where it
@@ -415,8 +446,10 @@ export function drawFarmer(ctx, farmer, x, groundY, time) {
   ctx.lineWidth = 1.6;
   ctx.stroke();
 
-  // The head.
-  ellipse(ctx, x, y - 82, 14, 15);
+  // The head, turned to one side when he is looking for the turkey.
+  ctx.save();
+  ctx.translate(x + look * 7, y - 82);
+  ellipse(ctx, 0, 0, 14, 15);
   ctx.fillStyle = PALETTE.skin;
   ctx.fill();
   ctx.strokeStyle = PALETTE.ink;
@@ -424,60 +457,93 @@ export function drawFarmer(ctx, farmer, x, groundY, time) {
   ctx.stroke();
   // The beard.
   ctx.fillStyle = '#c9c2b4';
-  ellipse(ctx, x, y - 70, 10, 7);
+  ellipse(ctx, 0, 12, 10, 7);
   ctx.fill();
   // The eyes, angry when he has seen the turkey.
   ctx.fillStyle = PALETTE.ink;
-  ellipse(ctx, x - 5, y - 85, 2.4, angry ? 3.4 : 2.4);
+  ellipse(ctx, -5, -3, 2.4, angry ? 3.4 : 2.4);
   ctx.fill();
-  ellipse(ctx, x + 5, y - 85, 2.4, angry ? 3.4 : 2.4);
+  ellipse(ctx, 5, -3, 2.4, angry ? 3.4 : 2.4);
   ctx.fill();
   if (angry) {
     ctx.strokeStyle = PALETTE.ink;
     ctx.lineWidth = 2.4;
     ctx.beginPath();
-    ctx.moveTo(x - 10, y - 92);
-    ctx.lineTo(x - 1, y - 87);
-    ctx.moveTo(x + 10, y - 92);
-    ctx.lineTo(x + 1, y - 87);
+    ctx.moveTo(-10, -10);
+    ctx.lineTo(-1, -5);
+    ctx.moveTo(10, -10);
+    ctx.lineTo(1, -5);
     ctx.stroke();
   }
+  ctx.restore();
   // The hat: a straw hat with a band.
-  ellipse(ctx, x, y - 94, 26, 8);
+  ellipse(ctx, x + look * 7, y - 94, 26, 8);
   ctx.fillStyle = PALETTE.straw;
   ctx.fill();
   ctx.strokeStyle = PALETTE.ink;
   ctx.lineWidth = 1.8;
   ctx.stroke();
-  roundRect(ctx, x - 13, y - 108, 26, 16, 4);
+  roundRect(ctx, x - 13 + look * 7, y - 108, 26, 16, 4);
   ctx.fillStyle = '#c99a4e';
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = PALETTE.blood;
-  ctx.fillRect(x - 13, y - 98, 26, 5);
+  ctx.fillRect(x - 13 + look * 7, y - 98, 26, 5);
 
-  // The lantern, swinging from a hook in his left hand, behind him.
-  const swingAngle = Math.sin(farmer.lanternSwing) * 0.4;
-  ctx.save();
-  ctx.translate(x - 28 + armSwing, y - 58);
-  ctx.rotate(swingAngle);
-  ctx.strokeStyle = '#3a2a20';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.lineTo(0, 18);
-  ctx.stroke();
-  const glow = 0.55 + Math.sin(farmer.lanternSwing * 1.7) * 0.12;
-  ctx.fillStyle = `rgba(255,214,140,${glow})`;
-  roundRect(ctx, -9, 18, 18, 22, 4);
-  ctx.fill();
-  ctx.strokeStyle = '#3a2a20';
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.fillStyle = '#fff0c0';
-  ellipse(ctx, 0, 29, 4, 6);
-  ctx.fill();
-  ctx.restore();
+  // The question mark over his head, while he is looking for the turkey.
+  if (searching) {
+    const markY = y - 128 + Math.sin(time * 4) * 3;
+    ctx.save();
+    ctx.strokeStyle = '#9fd48a';
+    ctx.fillStyle = '#9fd48a';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(x + look * 4, markY - 6, 8, Math.PI * 0.9, Math.PI * 2.35);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x + look * 4 + 5, markY + 1);
+    ctx.lineTo(x + look * 4 + 2, markY + 7);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x + look * 4 + 1, markY + 13, 2.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // The lantern, swinging from a hook in his left hand, behind him. It is not there
+  // when his other hand is on the turkey.
+  if (!holding) {
+    const swingAngle = Math.sin(farmer.lanternSwing) * 0.4;
+    ctx.save();
+    ctx.translate(x - 28 + armSwing, y - 58);
+    ctx.rotate(swingAngle);
+    ctx.strokeStyle = '#3a2a20';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, 18);
+    ctx.stroke();
+    const glow = 0.55 + Math.sin(farmer.lanternSwing * 1.7) * 0.12;
+    ctx.fillStyle = `rgba(255,214,140,${glow})`;
+    roundRect(ctx, -9, 18, 18, 22, 4);
+    ctx.fill();
+    ctx.strokeStyle = '#3a2a20';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#fff0c0';
+    ellipse(ctx, 0, 29, 4, 6);
+    ctx.fill();
+    ctx.restore();
+  } else {
+    // The hand on the turkey.
+    ctx.fillStyle = PALETTE.skin;
+    ellipse(ctx, x + 34, y - 52, 6, 6);
+    ctx.fill();
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+  }
 }
 
 /** A hay bale. */
@@ -610,26 +676,59 @@ export function drawScarecrow(ctx, x, groundY, height, time) {
 
 /** The oven: the warm, glowing mouth of the kitchen range. */
 export function drawOven(ctx, x, groundY, width, height, time) {
-  roundRect(ctx, x - width / 2, groundY - height, width, height, 10);
-  ctx.fillStyle = '#3b3b44';
-  ctx.fill();
+  // The oven is the thing the turkey is running from, so it is a warm cast-iron
+  // range with a fire in it, not a grey box: a grey box with a lit rectangle in it
+  // read as a television, and a chimney on top read as an antenna.
+  // The short legs are what make it a stove rather than a screen.
   ctx.strokeStyle = PALETTE.ink;
   ctx.lineWidth = 3;
+  for (const dx of [-width / 2 + 14, width / 2 - 14]) {
+    ctx.beginPath();
+    ctx.moveTo(x + dx, groundY - 10);
+    ctx.lineTo(x + dx + (dx < 0 ? -4 : 4), groundY + 4);
+    ctx.stroke();
+  }
+  // The body.
+  roundRect(ctx, x - width / 2, groundY - height, width, height, 8);
+  ctx.fillStyle = '#4a3a42';
+  ctx.fill();
   ctx.stroke();
-  // The oven mouth, glowing.
+  // The warming plate on top, with a pot on it.
+  ctx.fillStyle = '#5e4a52';
+  roundRect(ctx, x - width / 2 + 4, groundY - height - 8, width - 8, 10, 4);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#8b9aa8';
+  roundRect(ctx, x - 22, groundY - height - 34, 44, 26, 5);
+  ctx.fill();
+  ctx.stroke();
+  ctx.strokeStyle = '#5c6b78';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(x - 22, groundY - height - 34);
+  ctx.lineTo(x + 22, groundY - height - 34);
+  ctx.stroke();
+  // The oven mouth: an arched door, glowing with the fire in it.
   const glow = 0.6 + Math.sin(time * 4) * 0.12;
+  const mouthY = groundY - height + 26;
+  const mouthH = height - 40;
   ctx.fillStyle = `rgba(255,140,60,${glow})`;
-  roundRect(ctx, x - width / 2 + 12, groundY - height + 26, width - 24, height - 40, 6);
+  ctx.beginPath();
+  ctx.moveTo(x - width / 2 + 12, groundY - 12);
+  ctx.lineTo(x - width / 2 + 12, mouthY + mouthH / 2);
+  ctx.arc(x, mouthY + mouthH / 2, (width - 24) / 2, Math.PI, 0);
+  ctx.lineTo(x + width / 2 - 12, groundY - 12);
+  ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = `rgba(255,214,140,${0.5 + glow * 0.3})`;
-  roundRect(ctx, x - width / 2 + 22, groundY - height + 38, width - 44, height - 62, 4);
-  ctx.fill();
-  // The heat shimmer.
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+  // The heat shimmer above the door.
   ctx.strokeStyle = 'rgba(255,220,160,0.35)';
   ctx.lineWidth = 2;
   for (let i = 0; i < 3; i += 1) {
     ctx.beginPath();
-    const y = groundY - height + 10 + Math.sin(time * 3 + i) * 4;
+    const y = mouthY - 8 + Math.sin(time * 3 + i) * 4;
     ctx.moveTo(x - 16 + i * 16, y);
     ctx.lineTo(x - 12 + i * 16, y - 8);
     ctx.stroke();
@@ -646,6 +745,19 @@ export function drawOven(ctx, x, groundY, width, height, time) {
     ellipse(ctx, x + dx, groundY - height + 10, 4, 4);
     ctx.fill();
   }
+  // A roasting turkey on the open door, which is what makes it an oven.
+  ctx.fillStyle = '#8c4a26';
+  ellipse(ctx, x - 2, groundY - height + 54, 15, 11);
+  ctx.fill();
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+  ctx.strokeStyle = '#f6e3c2';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x - 2, groundY - height + 46);
+  ctx.lineTo(x + 7, groundY - height + 41);
+  ctx.stroke();
 }
 
 /** A carving knife stuck in the ground. */

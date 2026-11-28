@@ -7,7 +7,7 @@ import { attachInput, endFrame, held, justPressed, onClick, onGesture } from './
 import { drawHud, drawScene } from './render.js';
 import { drawEnding, drawTitle } from './screens.js';
 import { EVENT, Run, STEP } from './world.js';
-import { autopilotInput } from './shots.js';
+import { chaseInput } from './shots.js';
 
 /** The states the game is in. */
 export const SCREEN = {
@@ -130,6 +130,14 @@ export class Game {
       else if (event.type === EVENT.PICKUP) playPickup(event.kind);
       else if (event.type === EVENT.HIT) {
         playHit();
+      } else if (event.type === EVENT.SPOTTED) {
+        // He has got his eye on the turkey: the sound of being seen, and the word.
+        playSpotted();
+        this.run.spawnPopup(420, 250, 'SPOTTED!', '#ff8a5c');
+      } else if (event.type === EVENT.SEARCHING) {
+        // He has lost the turkey and is looking around: the player can breathe.
+        playBlip();
+        this.run.spawnPopup(420, 250, 'HE LOST YOU', '#9fd48a');
       } else if (event.type === EVENT.STAGE) {
         playSpotted();
       } else if (event.type === EVENT.CAUGHT) {
@@ -170,7 +178,7 @@ export class Game {
     while (this.accumulator >= STEP && guard < 240) {
       this.accumulator -= STEP;
       guard += 1;
-      this.run.step(STEP, autopilotInput(this.run));
+      this.run.step(STEP, chaseInput(this.run));
       this.run.events.length = 0;
       // The menu scene stays in the farmyard: it starts over before the second stage.
       if (this.run.over || this.run.distance > 190) this.run.reset(this.run.seed);

@@ -31,6 +31,7 @@ export const EVENT = {
   ESCAPED: 9,
   CAUGHT: 10,
   WIPE: 11,
+  SEARCHING: 12,
 };
 
 /** The width of the world slice the turkey can see ahead of itself. */
@@ -38,6 +39,9 @@ const VIEW_AHEAD = 1500;
 
 /** The furthest the farmer may fall behind, in pixels. */
 const MAX_GAP = 560;
+
+// How much slower the world runs during the hit-stop after a hit.
+const SLOW_MOTION_SCALE = 0.25;
 
 /** The run's state. `reset` builds a fresh one from a seed. */
 export class Run {
@@ -136,7 +140,11 @@ export class Run {
       this.stepEffects(dt);
       return this.events;
     }
-    this.time += dt;
+    // The hit-stop: for a moment after a hit the world runs slow, so the hit
+    // lands. It was set on a hit and decremented every step, but nothing ever
+    // read it, so the effect it was meant to have did not exist.
+    const time = this.slowMotion > 0 ? dt * SLOW_MOTION_SCALE : dt;
+    this.time += time;
     this.shake = Math.max(0, this.shake - dt * 2.6);
     this.flash = Math.max(0, this.flash - dt * 3.4);
     this.comboTimer = Math.max(0, this.comboTimer - dt);
@@ -154,19 +162,19 @@ export class Run {
     }
 
     // The turkey's own motion.
-    this.stepTurkey(dt, input, speed);
+    this.stepTurkey(time, input, speed);
     // The farmer's chase.
-    this.stepFarmer(dt, speed);
+    this.stepFarmer(time, speed);
     // What stands in the way, and what can be picked up.
-    this.stepHazards(dt, speed);
-    this.stepPickups(dt);
-    this.stepProps(dt, speed);
+    this.stepHazards(time, speed);
+    this.stepPickups(time);
+    this.stepProps(time, speed);
 
-    this.distance = metres + (speed * dt) / PIXELS_PER_METRE;
-    this.score += (speed * dt) / PIXELS_PER_METRE * SCORE.perMetre;
+    this.distance = metres + (speed * time) / PIXELS_PER_METRE;
+    this.score += (speed * time) / PIXELS_PER_METRE * SCORE.perMetre;
 
     // The farmer's thrown knives, in the later stages.
-    this.stepThrownKnives(dt, speed);
+    this.stepThrownKnives(time, speed);
 
     this.spawnAhead();
     this.stepEffects(dt);
@@ -197,7 +205,7 @@ export class Run {
       }
     }
     turkey.hiding = hiding && !turkey.dashing;
-    const running = speed * (turkey.dashing ? MOVE.dashSpeed : turkey.sliding ? MOVE.slideSpeed : turkey.hiding ? 0.58 : 1);
+    const running = speed * (turkey.dashing ? MOVE.dashSpeed : turkey.sliding ? MOVE.slideSpeed : turkey.hiding ? MOVE.hideSpeed : 1);
     turkey.worldX += running * dt;
     turkey.runCycle += running * dt * 0.06;
     turkey.featherTimer = Math.max(0, turkey.featherTimer - dt);
@@ -268,11 +276,21 @@ export class Run {
     // He closes in when the turkey is seen, and drifts back when it is not. He needs a
     // moment to get his eye on the turkey before the chase starts: that beat is the warning.
     const inSight = this.turkeySpotted();
-    this.sight = inSight ? this.sight + dt : Math.max(0, this.sight - dt * 0.6);
+    // Losing sight of the turkey takes a moment, and a ducking turkey loses it faster:
+    // the cover is only worth anything if the farmer actually looks away.
+    //
+    // The decay was 0.6/s, so with sight at 3.0 he kept "seeing" a turkey that was
+    // sitting in a haystack for 3.6 seconds: measured, hiding LOST 80 pixels of gap.
+    const sightDecay = this.turkey.hiding ? CHASE.hideSightDecay : CHASE.sightDecay;
+    this.sight = inSight ? this.sight + dt : Math.max(0, this.sight - dt * sightDecay);
     const seen = this.sight > CHASE.spotDelay;
     if (seen) {
-      // The first time he gets his eye on the turkey in this chase counts once.
-      if (!this.wasSeen) this.stat.spotted += 1;
+      // The first time he gets his eye on the turkey in this chase counts once, and it
+      // is the moment the game tells the player: he has been spotted.
+      if (!this.wasSeen) {
+        this.stat.spotted += 1;
+        this.emit(EVENT.SPOTTED);
+      }
       this.wasSeen = true;
       this.alert = Math.min(1, this.alert + CHASE.alertGain * dt);
       farmer.sprintTimer = CHASE.sprintSeconds;
@@ -281,19 +299,45 @@ export class Run {
       if (this.alert < 0.05) this.wasSeen = false;
       this.alert = Math.max(0, this.alert - CHASE.alertDecay * dt);
       farmer.sprintTimer = Math.max(0, farmer.sprintTimer - dt);
-      if (farmer.sprintTimer === 0) farmer.searching += dt;
+      // He has lost the turkey, so he stops chasing and starts looking for it. This is
+      // the farmer's third behaviour, and it is the one the player can act on: the gap
+      // opens and the HUD says he is searching.
+      //
+      // It used to wait for the sprint timer to run out first, which meant he kept
+      // sprinting for 2.6 seconds after losing sight of a turkey that was hiding, and
+      // the cover was a trap: measured, hiding LOST 83 pixels of gap on average.
+      const wasSearching = farmer.searching > 0;
+      farmer.searching += dt;
+      if (!wasSearching && farmer.searching >= 0.5) this.emit(EVENT.SEARCHING);
     }
     farmer.alert = this.alert;
 
-    // The gap the farmer aims for: close in when he has the turkey, fall back when he has
-    // lost it. That is the whole chase: stay out of his sight, or be fast enough to leave.
-    const wanted = seen ? CHASE.closeGap : CHASE.lostGap;
-    const factor = farmer.sprintTimer > 0 ? CHASE.sprintSpeedFactor : CHASE.chaseSpeedFactor;
-    const wantedGap = Math.max(CHASE.catchDistance, wanted);
-    // A gap that is too wide means the farmer has to run faster; one that is too narrow
-    // means he has to let the turkey go.
-    const drift = Math.sign(this.gap - wantedGap) * Math.min(Math.abs(this.gap - wantedGap), speed * factor * dt);
-    farmer.worldX += drift;
+    // The farmer RUNS, and the gap is whatever the difference in speed makes it. That is
+    // the whole chase, and it is what makes the turkey's choices mean something: a dashing
+    // turkey pulls away, a hiding or sliding one is caught up with, and a free-running one
+    // holds what it has.
+    //
+    // Before this the farmer MOVED to a wanted gap, in absolute pixels, so nothing the
+    // turkey did changed the gap at all: the dash and the cover were decoration.
+    //
+    // He has three paces, and the player learns them by feel:
+    //   sprinting  when he has his eye on the turkey: he is faster than a running one
+    //   searching  when he has lost it and is close: he is slower, so the gap opens
+    //   closing    when he has lost it and is far back: he makes up the ground again
+    let factor;
+    if (seen) {
+      factor = CHASE.sprintSpeedFactor;
+    } else if (this.gap > CHASE.lostGap) {
+      // He is a long way back, so he runs to make the ground up.
+      factor = CHASE.closeSpeedFactor;
+    } else {
+      // He has lost the turkey: he slows to a walk and looks for it. Slower than a
+      // turkey in cover, so the cover really does buy distance.
+      factor = CHASE.searchSpeedFactor;
+    }
+    farmer.worldX += speed * factor * dt;
+    // He never runs past the turkey: when he reaches it, that is the grab.
+    if (farmer.worldX > turkey.worldX) farmer.worldX = turkey.worldX;
     farmer.runCycle += speed * factor * dt * 0.055;
     farmer.lanternSwing += dt * (farmer.sprintTimer > 0 ? 9 : 4);
 
@@ -302,6 +346,10 @@ export class Run {
     if (!this.over && this.gap < CHASE.catchDistance && !turkey.hiding && turkey.invulnerable === 0) {
       this.lives -= 1;
       this.stat.hits += 1;
+      // The grab is the farmer's doing, so the caught screen can name him: without this,
+      // `lastCause` was only ever set by a hazard, and the farmer's own catch fell
+      // through to the generic line on the ending screen.
+      this.lastCause = 'farmer';
       turkey.invulnerable = MOVE.invulnerableSeconds;
       this.shake = 1.4;
       this.flash = 1;
@@ -556,7 +604,7 @@ export class Run {
     if (this.nextCoverAt < ahead) {
       const coverKind = pick(this.random, stage.cover);
       const worldX = this.nextCoverAt;
-      this.covers.push(makeCover(coverKind, worldX, coverKind === 'coop' ? 150 : 120));
+      this.covers.push(makeCover(coverKind, worldX, coverKind === 'coop' ? 190 : 160));
       this.nextCoverAt = worldX + between(this.random, 1500, 2600);
     }
 

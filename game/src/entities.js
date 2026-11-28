@@ -44,6 +44,7 @@ export function makeFarmer(worldX) {
     throwTimer: 3.2,
     lanternSwing: 0,
     stumble: 0,
+    holding: false,
   };
 }
 

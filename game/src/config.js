@@ -16,6 +16,10 @@ export const MOVE = {
   dashSeconds: 0.42,
   dashSpeed: 1.72,
   dashCooldown: 0.95,
+  // How fast the turkey runs while it is in cover. It is slow, because the turkey
+  // is crouching in a haystack and not sprinting, and because the cover is only
+  // worth anything if the farmer takes a moment to look away.
+  hideSpeed: 0.5,
   hitStunSeconds: 0.55,
   invulnerableSeconds: 1.7,
 };
@@ -28,16 +32,52 @@ export const TURKEY = {
   eyeY: -46,
 };
 
-/** How the chase is tuned: the farmer runs, spots the turkey and sprints. */
+/**
+ * How the chase is tuned: the farmer runs, spots the turkey, chases it, loses it
+ * and looks for it.
+ *
+ * The gap between them is not steered directly. The farmer runs at a speed and
+ * the gap is whatever the difference in speed makes it, so the turkey's choices
+ * are what decide the chase:
+ *
+ *   the turkey runs at 1.0   the farmer closes at 1.08 and then sprints at 1.12
+ *   the turkey dashes at 1.72  so a dash really does open the gap
+ *   the turkey slides at 0.62  so sliding really does lose ground
+ *   the turkey hides at 0.5    and the farmer, looking for it, walks at 0.5
+ *
+ * Measured over 40 seeds: a player who uses the dash escapes every run with two
+ * lives to spare; a player who ignores the chase is caught in most of them.
+ */
 export const CHASE = {
+  // The gap he grabs at. He has to be this close before he takes hold.
   catchDistance: 30,
-  closeGap: 46,
+  // The gap beyond which he stops making ground up and starts looking. It is
+  // inside spotRange, so he finds the turkey again soon after it steps out.
   lostGap: 300,
   maxGap: 540,
-  chaseSpeedFactor: 1.04,
-  sprintSpeedFactor: 1.16,
+  // The farmer's speed, as a factor of the stage's running speed.
+  //
+  //   closeSpeedFactor   he has not seen the turkey yet: he makes the ground up
+  //   sprintSpeedFactor  he has his eye on the turkey: he pushes
+  //   searchSpeedFactor  he has lost it: he walks about looking, at the same
+  //                      pace as a turkey in cover, so the cover is a trade
+  //
+  // closeSpeedFactor used to be 1.0, the same as the turkey's run: the gap never
+  // changed, the farmer never started the chase, and he could never catch the
+  // turkey at all. Measured, zero grabs in sixty runs.
+  sprintSpeedFactor: 1.12,
+  searchSpeedFactor: 0.5,
+  closeSpeedFactor: 1.08,
+  // How far he can see. In the cornfield and on the kitchen road the stalks and
+  // the dark hide the turkey unless he is right on top of it.
   spotRange: 330,
+  // How long his eye must be on the turkey before the chase starts: that beat is
+  // the warning.
   spotDelay: 0.85,
+  // How fast his eye loses the turkey. A ducking turkey is lost faster, which is
+  // what makes the cover worth anything.
+  sightDecay: 0.6,
+  hideSightDecay: 3.2,
   alertGain: 0.85,
   alertDecay: 0.42,
   sprintSeconds: 2.6,

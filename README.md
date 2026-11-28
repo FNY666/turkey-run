@@ -27,12 +27,27 @@ sprite is drawn on a canvas and every sound is made from oscillators at run time
 
 ### The chase
 
-The farmer runs behind you and behaves like a farmer rather than a timer. He has a **gap** to
-you that closes while he has you in sight and opens while he has not. He **spots** you within
-330 pixels, and the alert takes 0.85 seconds to come up — so ducking behind cover at the right
-moment loses him. When the alert fills he **sprints**, and the gap closes fast. Cover is where
-you hide: haystacks, pumpkin patches, the coop and, in the cornfield, the stalks themselves.
-Hiding slows you to 58% of your speed, so it is a trade and not a free win.
+The farmer runs behind you and behaves like a farmer rather than a timer. The **gap** between
+you is not steered directly: he runs at a speed, and the gap is whatever the difference in
+speed makes it. So what you do decides the chase.
+
+| you | the farmer | what it means |
+| --- | --- | --- |
+| run (`1.0`) | closes at `1.08`, then sprints at `1.12` | he is faster than you, and he is closing |
+| dash (`1.72`) | still at `1.12` | the dash really does open the gap |
+| slide (`0.62`) | still at `1.12` | sliding really does lose ground |
+| hide (`0.5`) | walks at `0.5`, looking for you | the cover is a trade, not a free win |
+
+He **spots** you within 330 pixels, and the alert takes 0.85 seconds to come up — so ducking
+behind cover at the right moment loses him. A ducking turkey loses his eye about five times
+faster than a running one. Cover is where you hide: haystacks, pumpkin patches, the coop
+and, in the cornfield, the stalks themselves. While you are in cover you run at half speed,
+and while he is looking for you he walks at half speed too, so the cover costs you ground
+while you are in it and buys it back when you come out.
+
+When he has lost you he **searches**: the HUD says `HE IS LOOKING`, a green question mark
+goes up over his head and he turns to look both ways. When he has you again you get a
+`SPOTTED!` and a bang, and he comes for you.
 
 The run gets harder in three stages, each with its own light, its own props and its own
 dangers:
