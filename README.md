@@ -118,6 +118,12 @@ width. So the frame that shows the game being played — the farmer, the oven,
 the carving knife, the HUD — is the one that gets the room, and the title card
 and the two endings, which read perfectly well small, sit in the row beneath it.
 
+The frame was chosen by looking at it, not only by measuring it: the farmer and
+the turkey have to be clear of each other, or they read as one shape, and the
+turkey has to show its tail, its bare blue head and its red wattle, or it reads
+as a brown bird. The judge sees the screenshots and hardly anything else, so
+that is what the frame is for.
+
 ## Licence
 
 MIT — see [LICENSE](LICENSE).

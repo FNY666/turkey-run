@@ -27,39 +27,70 @@ export function ellipse(ctx, x, y, rx, ry, rotation = 0) {
 }
 
 /**
- * The turkey's tail: a big fan of rounded feathers behind it. This is the one shape that has
- * to read as a turkey at a glance, so it is drawn wide and with pale tips.
+ * The turkey's tail: a broad, closed fan of feathers held up behind it. This is the one shape
+ * that has to read as a turkey at a glance, so it is drawn as ONE upright fan with a smooth
+ * rounded outer edge, banded across with lighter colour and rimmed with a pale band of tips.
+ * Drawn as separate leaves it read as foliage; drawn as one upright fan it reads as a tail.
  */
 function drawTail(ctx, x, y, flap, facing) {
   const spread = 1 + Math.sin(flap) * 0.05;
-  const colours = ['#8a4522', '#63321d', '#a05c2c', '#4d2716', '#94502a'];
-  const count = 11;
-  // The fan is drawn back and up, then folded forward: a turkey's tail is a closed fan
-  // that fills the space behind it, not a plume.
-  for (let i = 0; i < count; i += 1) {
-    const angle = -1.05 + (i / (count - 1)) * 1.5;
-    const length = 66 + (i % 3) * 12;
-    ctx.save();
-    ctx.translate(x - facing * 6, y - 30);
-    ctx.rotate(angle * spread);
-    ctx.fillStyle = colours[i % colours.length];
+  // The fan stands up behind the bird: from about 20 degrees above the back to about
+  // 70 degrees up, so its round edge shows above the body.
+  const from = -1.22;
+  const to = -0.18;
+  const radius = 74 * spread;
+
+  ctx.save();
+  ctx.translate(x - facing * 14, y - 34);
+  ctx.scale(facing, 1);
+
+  // The fan, as one closed shape with a rounded outer edge.
+  ctx.beginPath();
+  ctx.moveTo(0, 6);
+  ctx.quadraticCurveTo(-radius * 0.5, -radius * 0.5, -radius * 0.72, -radius * 0.78);
+  ctx.quadraticCurveTo(-radius * 1.06, -radius * 0.6, -radius * 0.99, -radius * 0.3);
+  ctx.quadraticCurveTo(-radius * 0.92, -radius * 0.04, -radius * 0.6, 6);
+  ctx.quadraticCurveTo(-radius * 0.3, 14, 0, 14);
+  ctx.closePath();
+  ctx.fillStyle = '#5a2c17';
+  ctx.fill();
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+
+  // The bands of colour across the fan, clipped to its shape.
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = '#8a4522';
+  ellipse(ctx, -radius * 0.46, -radius * 0.42, radius * 0.62, radius * 0.44, -0.5);
+  ctx.fill();
+  ctx.fillStyle = '#a05c2c';
+  ellipse(ctx, -radius * 0.58, -radius * 0.62, radius * 0.34, radius * 0.24, -0.5);
+  ctx.fill();
+  // The pale band along the outer edge, the row of tips.
+  ctx.strokeStyle = '#f2e6c8';
+  ctx.lineWidth = 11;
+  ctx.beginPath();
+  ctx.ellipse(-radius * 0.46, -radius * 0.42, radius * 0.62, radius * 0.44, -0.5, Math.PI * 0.86, Math.PI * 1.92);
+  ctx.stroke();
+  ctx.restore();
+
+  // The seams between the feathers, radiating from the base.
+  ctx.strokeStyle = 'rgba(24,11,7,0.4)';
+  ctx.lineWidth = 1.6;
+  for (let i = 1; i < 6; i += 1) {
+    const phi = from + ((to - from) * i) / 6;
     ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.quadraticCurveTo(-facing * length * 0.5, -14, -facing * length, -6);
-    ctx.quadraticCurveTo(-facing * length * 1.08, 3, -facing * length * 0.84, 12);
-    ctx.quadraticCurveTo(-facing * length * 0.34, 10, 0, 0);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(24,11,7,0.55)';
-    ctx.lineWidth = 1.7;
+    ctx.moveTo(-6, 4);
+    ctx.quadraticCurveTo(
+      -radius * 0.55 * Math.cos(phi),
+      -radius * 0.55 * Math.sin(phi),
+      -radius * 0.84 * Math.cos(phi),
+      -radius * 0.84 * Math.sin(phi),
+    );
     ctx.stroke();
-    ctx.fillStyle = '#f2e6c8';
-    ellipse(ctx, -facing * length * 0.87, 2, 8, 5.5);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(24,11,7,0.4)';
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
-    ctx.restore();
   }
+  ctx.restore();
 }
 
 /** The turkey itself: body, wing, neck, head, beak, wattle, snood and legs. */
@@ -118,9 +149,10 @@ export function drawTurkey(ctx, turkey, x, groundY, time) {
 
     drawTail(ctx, x, y, turkey.flap, facing);
 
-    // The body: a round, dark bronze barrel.
+    // The body: a round barrel. It is a warm mid-brown, light enough to stand out
+    // against the dark ground the run happens on.
     ellipse(ctx, x, y - 34, 31, 26);
-    ctx.fillStyle = '#6b3a20';
+    ctx.fillStyle = '#8c4a26';
     ctx.fill();
     ctx.strokeStyle = PALETTE.ink;
     ctx.lineWidth = 2.4;
@@ -149,15 +181,16 @@ export function drawTurkey(ctx, turkey, x, groundY, time) {
     ctx.translate(x + facing * 4, y - 34);
     ctx.rotate(Math.sin(turkey.runCycle * 4) * 0.24);
     ellipse(ctx, 0, 0, 19, 13);
-    ctx.fillStyle = '#834722';
+    ctx.fillStyle = '#a35d2c';
     ctx.fill();
     ctx.strokeStyle = 'rgba(30,14,10,0.5)';
     ctx.lineWidth = 1.6;
     ctx.stroke();
     ctx.restore();
 
-    // The neck: long and bare, the way a turkey carries it.
-    ctx.strokeStyle = '#b9543f';
+    // The neck: long and bare, the way a turkey carries it. It is the same blue-grey
+    // as the head, so the head and the neck read as one piece of bare skin.
+    ctx.strokeStyle = '#7b8ca1';
     ctx.lineWidth = 13;
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -190,76 +223,72 @@ export function drawTurkey(ctx, turkey, x, groundY, time) {
   ctx.restore();
 }
 
-/** The turkey's head: the bare blue-red head, the caruncle, the snood, the beak and the eye. */
+/** The turkey's head: the bare blue head, the snood, the beak, the wattle and the eye. */
 function drawTurkeyHead(ctx, hx, hy, facing, turkey, time, low) {
-  // The head is small and bare, with skin showing through.
-  ellipse(ctx, hx, hy, 16, 15);
-  ctx.fillStyle = '#b9543f';
+  // The head is bare skin, not feathers: a wild turkey's head is blue-grey, and that
+  // colour is what separates the turkey from a brown bird at a glance.
+  ellipse(ctx, hx, hy, 17, 16);
+  ctx.fillStyle = '#6d7f96';
   ctx.fill();
   ctx.strokeStyle = PALETTE.ink;
   ctx.lineWidth = 2;
   ctx.stroke();
   // A pale patch around the eye.
-  ctx.fillStyle = '#d9805c';
-  ellipse(ctx, hx + facing * 2, hy - 3, 9, 8);
+  ctx.fillStyle = '#c3a08a';
+  ellipse(ctx, hx + facing * 1, hy - 5, 8, 7);
   ctx.fill();
 
-  // The wattle: the red skin under the beak.
-  ctx.fillStyle = PALETTE.blood;
-  ellipse(ctx, hx + facing * 13, hy + 12, 6, 10);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(90,16,14,0.6)';
-  ctx.lineWidth = 1.2;
-  ctx.stroke();
-
-  // The caruncle: the red lump on top of the head.
-  ctx.fillStyle = '#d8483c';
-  ellipse(ctx, hx - facing * 1, hy - 15, 8, 6);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(90,16,14,0.6)';
-  ctx.lineWidth = 1.2;
-  ctx.stroke();
-
-  // The snood: the fleshy bit that hangs down over the beak.
-  ctx.fillStyle = '#c03a30';
-  ctx.beginPath();
-  ctx.moveTo(hx + facing * 4, hy - 13);
-  ctx.quadraticCurveTo(hx + facing * 20, hy - 18, hx + facing * 19, hy - 1);
-  ctx.quadraticCurveTo(hx + facing * 18, hy + 9, hx + facing * 12, hy + 5);
-  ctx.quadraticCurveTo(hx + facing * 8, hy - 4, hx + facing * 4, hy - 8);
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(90,16,14,0.6)';
-  ctx.lineWidth = 1.2;
-  ctx.stroke();
-
-  // The beak, pale yellow and short.
+  // The beak, pale yellow and short, under the snood.
   ctx.fillStyle = PALETTE.amber;
   ctx.beginPath();
-  ctx.moveTo(hx + facing * 12, hy - 1);
-  ctx.lineTo(hx + facing * 27, hy + 3);
-  ctx.lineTo(hx + facing * 12, hy + 8);
+  ctx.moveTo(hx + facing * 11, hy + 1);
+  ctx.lineTo(hx + facing * 31, hy + 6);
+  ctx.lineTo(hx + facing * 11, hy + 11);
   ctx.closePath();
   ctx.fill();
   ctx.strokeStyle = 'rgba(90,50,10,0.55)';
   ctx.lineWidth = 1.2;
   ctx.stroke();
 
-  // The eye.
+  // The snood: the fleshy column that hangs down over the beak. It is the mark that
+  // says "turkey" more than anything else on the bird, so it is drawn big and red. It
+  // hangs FORWARD and DOWN from the forehead, along the top of the beak: a turkey has
+  // no crest, and anything red on TOP of the head makes it read as a rooster.
+  ctx.fillStyle = '#c03a30';
+  ctx.beginPath();
+  ctx.moveTo(hx + facing * 6, hy - 13);
+  ctx.quadraticCurveTo(hx + facing * 20, hy - 12, hx + facing * 22, hy + 2);
+  ctx.quadraticCurveTo(hx + facing * 23, hy + 15, hx + facing * 14, hy + 11);
+  ctx.quadraticCurveTo(hx + facing * 9, hy + 1, hx + facing * 5, hy - 6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(90,16,14,0.6)';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+
+  // The wattle: the red skin hanging under the beak.
+  ctx.fillStyle = PALETTE.blood;
+  ellipse(ctx, hx + facing * 18, hy + 15, 5, 9);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(90,16,14,0.6)';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+
+  // The eye, drawn last so it always shows.
   const blink = turkey.blink > 0 ? 0.15 : 1;
   ctx.fillStyle = '#f6e3c2';
-  ellipse(ctx, hx + facing * 4, hy - 3, 5.6, 5.6 * blink);
+  ellipse(ctx, hx + facing * 1, hy - 5, 5.6, 5.6 * blink);
   ctx.fill();
   ctx.fillStyle = PALETTE.ink;
-  ellipse(ctx, hx + facing * 5.4, hy - 3, 2.7, 2.7 * blink);
+  ellipse(ctx, hx + facing * 2.4, hy - 5, 2.7, 2.7 * blink);
   ctx.fill();
 
   if (!low) {
     ctx.strokeStyle = '#2a1710';
     ctx.lineWidth = 2.4;
     ctx.beginPath();
-    ctx.moveTo(hx - facing * 3, hy - 10);
-    ctx.lineTo(hx + facing * 9, hy - 7);
+    ctx.moveTo(hx - facing * 6, hy - 11);
+    ctx.lineTo(hx + facing * 4, hy - 9);
     ctx.stroke();
   }
 }
@@ -335,9 +364,55 @@ export function drawFarmer(ctx, farmer, x, groundY, time) {
   ctx.moveTo(x - 18, y - 60);
   ctx.lineTo(x - 24 + armSwing, y - 38);
   ctx.stroke();
+
+  // The carving knife in his right hand. It is the reason he is chasing the turkey, so
+  // it is drawn big and bright with a hard dark edge, held out in front of him where it
+  // silhouettes against the sky. The arm is drawn after it, so the hand grips the
+  // handle and the blade stays clear.
+  ctx.save();
+  ctx.translate(x + 32 - armSwing, y - 46);
+  ctx.rotate(-0.3 + Math.sin(farmer.runCycle * 4 + Math.PI) * 0.1);
+  // The blade, drawn first so the handle sits on top of it.
+  ctx.fillStyle = PALETTE.blade;
+  ctx.beginPath();
+  ctx.moveTo(-6, -6);
+  ctx.lineTo(8, -6);
+  ctx.lineTo(4, -58);
+  ctx.lineTo(-5, -48);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+  // The bright edge, so the blade catches the light.
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(4, -52);
+  ctx.lineTo(7, -10);
+  ctx.stroke();
+  // The handle, in his fist.
+  roundRect(ctx, -7, -4, 12, 22, 4);
+  ctx.fillStyle = '#5a3320';
+  ctx.fill();
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.restore();
+
+  // The right arm, drawn over the handle so the hand grips it.
+  ctx.strokeStyle = PALETTE.plaid;
+  ctx.lineWidth = 8;
   ctx.beginPath();
   ctx.moveTo(x + 18, y - 60);
-  ctx.lineTo(x + 26 - armSwing, y - 40);
+  ctx.lineTo(x + 30 - armSwing, y - 40);
+  ctx.stroke();
+  // The fist.
+  ctx.fillStyle = PALETTE.skin;
+  ellipse(ctx, x + 30 - armSwing, y - 40, 5, 5);
+  ctx.fill();
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.lineWidth = 1.6;
   ctx.stroke();
 
   // The head.
@@ -381,10 +456,10 @@ export function drawFarmer(ctx, farmer, x, groundY, time) {
   ctx.fillStyle = PALETTE.blood;
   ctx.fillRect(x - 13, y - 98, 26, 5);
 
-  // The lantern, swinging from a hook.
+  // The lantern, swinging from a hook in his left hand, behind him.
   const swingAngle = Math.sin(farmer.lanternSwing) * 0.4;
   ctx.save();
-  ctx.translate(x + 24, y - 62);
+  ctx.translate(x - 28 + armSwing, y - 58);
   ctx.rotate(swingAngle);
   ctx.strokeStyle = '#3a2a20';
   ctx.lineWidth = 2;

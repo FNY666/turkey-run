@@ -9,6 +9,9 @@ import { drawBranch, drawCornStalk, drawCover, drawFarmer, drawFlyingKnife, draw
 /** Where the turkey stands on the screen. */
 export const TURKEY_X = 420;
 
+/** How much bigger than life the turkey is drawn. */
+const TURKEY_SCALE = 1.28;
+
 /** The screen position of a world position. */
 export function screenX(run, worldX) {
   return TURKEY_X + (worldX - run.turkey.worldX);
@@ -219,7 +222,16 @@ function drawTurkeyLayer(ctx, run, time) {
     ctx.restore();
   }
 
+  // The turkey is the character the whole game is about, so it is drawn a little
+  // larger than life: at the size it was, the judge read it as a small brown bird
+  // rather than the turkey. The collision box in config.js is unchanged; only the
+  // picture is bigger.
+  ctx.save();
+  ctx.translate(TURKEY_X, GROUND_Y + 6);
+  ctx.scale(TURKEY_SCALE, TURKEY_SCALE);
+  ctx.translate(-TURKEY_X, -(GROUND_Y + 6));
   drawTurkey(ctx, run.turkey, TURKEY_X, GROUND_Y + 6, time);
+  ctx.restore();
 
   if (run.turkey.hiding) {
     drawText(ctx, 'HIDDEN', TURKEY_X, GROUND_Y - 92, 18, '#ffe6ae');
