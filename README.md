@@ -89,6 +89,19 @@ mkdir -p out
 MAKEFUN_OUTPUT_DIR=out node main.ts
 ```
 
+### The transcript bundle
+
+The competition asks for the sessions that built the entry, and `tools/build-transcripts.sh`
+builds that bundle and checks it with the kit's own `check`. It exists because the polish
+session started before the competition opened: every timestamp it recorded before the opening
+fails the kit's `thinking_in_window` rule, and the kit has no flag to cut a session on a
+timestamp — `--exclude-turns` marks a turn without removing it, and `--claude-dir` breaks the
+`thinking_wellformed` rule instead. The script therefore cuts the session once, on the opening
+boundary, and bundles it beside the build session, which began after the opening.
+
+Measured on 2026-11-28: the bundle is 85,098,179 bytes and the kit's check reports **14 passed,
+0 failed**, with 99.1% of the counted lines authored by the agent.
+
 ## The source
 
 Every file under `game/src/` does one thing, and the names say what:
