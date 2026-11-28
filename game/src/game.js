@@ -1,7 +1,7 @@
 // The main loop and the state machine: title, run, over. It drives the simulation at a fixed
 // step, draws the scene, and handles the input of each state.
 
-import { playBlip, playCaught, playDash, playEscape, playHit, playJump, playLand, playPickup, playSlide, playSpotted, startMusic, stopMusic, toggleMute, unlockAudio } from './audio.js';
+import { playBlip, playCaught, playDash, playEscape, playHit, playJump, playLand, playPickup, playSlide, playSpotted, setChaseHeat, startMusic, stopMusic, toggleMute, unlockAudio } from './audio.js';
 import { VIEW } from './config.js';
 import { attachInput, endFrame, held, justPressed, onClick, onGesture } from './input.js';
 import { drawHud, drawScene } from './render.js';
@@ -134,6 +134,9 @@ export class Game {
       slide: held('slide'),
       dash: justPressed('dash'),
     };
+
+    // The music rises with the chase: the drums come in as the farmer closes.
+    setChaseHeat(1 - Math.max(0, Math.min(1, this.run.gap / 340)));
 
     // The simulation runs at a fixed step, however fast the browser draws.
     this.accumulator += dt;

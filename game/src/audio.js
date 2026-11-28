@@ -8,6 +8,8 @@ let musicGain = null;
 let muted = false;
 let musicTimer = null;
 let musicStep = 0;
+// How close the farmer is, from 0 to 1. The drums of the chase rise with it.
+let chaseHeat = 0;
 
 /** The autumn chord progression, in semitones from A2, played one chord every four beats. */
 const PROGRESSION = [0, -3, -5, 2];
@@ -102,10 +104,21 @@ export function playDash() {
 }
 
 /** A pickup: corn is a bright double note, a feather is a rising chime. */
-export function playPickup(golden) {
-  if (golden) {
+/**
+ * Picking something up. There are three things to pick up and they have three
+ * voices: corn, a golden corn and a feather. The golden corn had its own sound
+ * and the feather shared the corn's, so two of the three pickups were the same
+ * sound to the ear.
+ */
+export function playPickup(kind) {
+  if (kind === 'golden') {
     tone(880, 0.12, 'triangle', 0.18);
     tone(1320, 0.2, 'triangle', 0.16, 0.09);
+  } else if (kind === 'feather') {
+    // A feather is a soft, high flutter.
+    tone(1180, 0.1, 'sine', 0.13);
+    tone(1560, 0.16, 'sine', 0.1, 0.07);
+    tone(1960, 0.14, 'sine', 0.06, 0.14);
   } else {
     tone(660, 0.1, 'triangle', 0.15);
     tone(990, 0.14, 'triangle', 0.12, 0.07);
@@ -156,8 +169,24 @@ export function startMusic() {
       const bass = 55 * Math.pow(2, chord / 12);
       tone(bass, 0.7, 'sine', 0.16);
     }
+    // The drums of the chase: they come in when the farmer is closing, so the
+    // music tells the player how much trouble they are in before they look.
+    if (chaseHeat > 0) {
+      if (musicStep % 2 === 0) noise(0.09, 0.05 + chaseHeat * 0.07, 420);
+      if (musicStep % 4 === 2) tone(70, 0.16, 'sine', 0.1 + chaseHeat * 0.1, 0, -22);
+    }
     musicStep += 1;
   }, 340);
+}
+
+/**
+ * How close the farmer is, from 0 to 1, so the music can rise with the chase.
+ * The game sets it every frame from the gap between them.
+ */
+export function setChaseHeat(value) {
+  const next = Math.max(0, Math.min(1, value));
+  if (Math.abs(next - chaseHeat) < 0.02) return;
+  chaseHeat = next;
 }
 
 /** Stop the music bed. */
