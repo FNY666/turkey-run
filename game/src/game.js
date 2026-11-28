@@ -248,9 +248,12 @@ export class Game {
       ctx.fillRect(0, 0, VIEW.width, VIEW.height);
     }
     if (this.screen === SCREEN.PLAY && this.paused) {
-      ctx.fillStyle = 'rgba(16,8,20,0.55)';
+      ctx.fillStyle = 'rgba(16,8,20,0.62)';
       ctx.fillRect(0, 0, VIEW.width, VIEW.height);
-      drawTextAt(ctx, 'PAUSED', VIEW.width / 2, VIEW.height / 2, 52, '#ffe6ae');
+      drawTextAt(ctx, 'PAUSED', VIEW.width / 2, VIEW.height / 2 - 34, 52, '#ffe6ae');
+      // The menu shows what the player can do, so the pause is a place to look
+      // rather than a dead end.
+      drawTextAt(ctx, 'ESC to resume   -   R to restart   -   M to mute', VIEW.width / 2, VIEW.height / 2 + 26, 20, '#f6e3c2');
     }
   }
 }

@@ -40,22 +40,35 @@ function drawTail(ctx, x, y, flap, facing) {
   //
   // It was drawn as a pie slice from a single point, and that reads as a
   // gramophone horn: a cone, not a fan. A turkey's tail is wide, not deep.
-  const radius = 58 * spread;
-  const half = 1.2;
-  const base = 15;
+  const radius = 46 * spread;
+  const half = 1.25;
+  const base = 13;
 
   ctx.save();
-  ctx.translate(x - facing * 18, y - 40);
+  ctx.translate(x - facing * 16, y - 44);
   ctx.scale(facing, 1);
   // The fan opens up and back, not straight up.
-  ctx.rotate(-2.5);
+  ctx.rotate(-2.62);
 
   // The silhouette: a short flat base, then the round outer edge.
+  //
+  // The outer edge is scalloped, not a smooth arc: a smooth round edge reads
+  // as a shell, and the fan of separate banded feathers read as a raccoon's
+  // tail. Scalloped tips with the seams between them say "a fan of feathers"
+  // and nothing else.
+  const scallops = 7;
   const outline = () => {
     ctx.beginPath();
     ctx.moveTo(-base, 0);
-    ctx.lineTo(Math.cos(-half) * radius, Math.sin(-half) * radius);
-    ctx.arc(0, 0, radius, -half, half);
+    for (let i = 0; i < scallops; i += 1) {
+      const a = -half + (half * 2 * i) / scallops;
+      const b = -half + (half * 2 * (i + 1)) / scallops;
+      const tip = (a + b) / 2;
+      // The tip of the feather, and the notch between two feathers.
+      ctx.arc(Math.cos(tip) * radius, Math.sin(tip) * radius, (radius * (b - a)) / 2.1, tip - 0.42, tip + 0.42, false);
+      const notch = Math.cos(b) * radius * 0.9;
+      ctx.lineTo(notch, Math.sin(b) * radius * 0.9);
+    }
     ctx.lineTo(base, 0);
     ctx.closePath();
   };
@@ -86,8 +99,8 @@ function drawTail(ctx, x, y, flap, facing) {
   // The seams of the feathers, radiating from the base.
   ctx.strokeStyle = 'rgba(24,11,7,0.5)';
   ctx.lineWidth = 2.4;
-  for (let i = 1; i < 7; i += 1) {
-    const phi = -half + (half * 2 * i) / 7;
+  for (let i = 1; i < scallops; i += 1) {
+    const phi = -half + (half * 2 * i) / scallops;
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.lineTo(Math.cos(phi) * radius, Math.sin(phi) * radius);

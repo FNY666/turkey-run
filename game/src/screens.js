@@ -40,7 +40,7 @@ export function drawTitle(ctx, run, time, best) {
   drawText(ctx, 'Run from the yard to the kitchen road and get away.', VIEW.width / 2, 306, 20, '#e8d6b0');
 
   // The how-to-play card.
-  drawPanel(ctx, 320, 350, 640, 224, 0.6);
+  drawPanel(ctx, 320, 350, 640, 244, 0.6);
   drawText(ctx, 'HOW TO PLAY', 640, 380, 20, PALETTE.amber);
   const rows = [
     ['SPACE  /  UP', 'jump the hay bales, branches and knives'],
@@ -54,6 +54,7 @@ export function drawTitle(ctx, run, time, best) {
   const notes = [
     'Run into a haystack or a pumpkin patch to hide and lose the farmer.',
     'The cornfield hides you too, until the farmer is right on top of you.',
+    'He searches when he loses you, and he corners you when he finds you again.',
   ];
   rows.forEach(([key, what], index) => {
     const y = 412 + index * 25;
@@ -61,7 +62,7 @@ export function drawTitle(ctx, run, time, best) {
     drawText(ctx, what, 528, y, 17, '#e8d6b0', 'left', '"DejaVu Sans", sans-serif');
   });
   notes.forEach((note, index) => {
-    drawText(ctx, note, 640, 524 + index * 22, 14, 'rgba(246,227,194,0.72)', 'center', '"DejaVu Sans", sans-serif');
+    drawText(ctx, note, 640, 522 + index * 21, 14, 'rgba(246,227,194,0.72)', 'center', '"DejaVu Sans", sans-serif');
   });
 
   // The stages the run passes through.
