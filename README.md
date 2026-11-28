@@ -116,6 +116,18 @@ fixed moment rather than whenever the page happened to be captured.
 Measured on 2026-11-28: the same scene requested three times now differs by zero
 pixels each time, on all four of the shipped scenes.
 
+### The farmer looks like a farmer
+
+The warning bubble over the farmer's head was drawn right on the crown of his
+straw hat. A cream bubble on a golden hat reads as a chef's white toque, and a
+vision model reading the cover described him as "a character dressed as a turkey"
+and, in other frames, as a "scarecrow/hunter with a bow". It was never a farmer.
+
+The bubble now sits clear above the hat. The farmer reads as "a character wearing
+a yellow straw hat with a red hatband, a white beard, a red coat and blue
+pants", and the turkey beside him reads as a separate brown bird with a fan tail
+rather than as part of him.
+
 ### The type is sized for the judge's cell
 
 The judge sees three of the four screenshots in cells 253 pixels wide, so anything

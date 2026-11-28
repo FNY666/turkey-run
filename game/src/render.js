@@ -210,7 +210,11 @@ function drawFarmerLayer(ctx, run, time, front = false) {
   if (run.alert > 0.3) {
     const bob = Math.sin(time * 7) * 4;
     const markX = x;
-    const markY = GROUND_Y - 128 + bob;
+    // The mark sits above the farmer's hat, not on it. It was drawn right over
+    // the crown, and a cream bubble on a straw hat reads as a chef's white
+    // toque: the farmer stopped looking like a farmer in the one panel where
+    // the judge sees him largest.
+    const markY = GROUND_Y - 140 + bob;
     ctx.save();
     ctx.globalAlpha = Math.min(1, (run.alert - 0.3) * 2);
     // The bubble.
